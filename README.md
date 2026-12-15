@@ -1,5 +1,19 @@
 # Stein Animation
 
+## ⬇️ Baixar
+
+### [Baixar o instalador para Windows 11](https://github.com/juanpablomoraisstein/SteinAnimation/releases/latest/download/SteinAnimation-Setup.exe)
+
+Abra o arquivo `SteinAnimation-Setup.exe` e siga o instalador. Não precisa instalar mais nada nem ser administrador.
+
+PC com processador ARM (Snapdragon)? Use [este instalador](https://github.com/juanpablomoraisstein/SteinAnimation/releases/latest/download/SteinAnimation-Setup-arm64.exe).
+Todas as versões estão em [Releases](https://github.com/juanpablomoraisstein/SteinAnimation/releases).
+
+> O instalador ainda não tem assinatura digital, então o Windows pode avisar que o aplicativo não é
+> reconhecido. Baixe somente desta página; para continuar, use **Mais informações > Executar assim mesmo**.
+
+## Sobre
+
 > Até a versão 1.0.0 o projeto se chamava **Genie Windows**. O instalador atual substitui a versão
 > antiga e importa as configurações na primeira execução.
 
