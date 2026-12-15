@@ -1,0 +1,44 @@
+# Testes
+
+```powershell
+dotnet test GenieWindows.sln -c Release                                 # tudo (precisa de área de trabalho)
+dotnet test GenieWindows.sln -c Release --filter "Category!=Desktop"    # o que roda em CI sem sessão interativa
+```
+
+## Suítes
+
+| Projeto | Testes | Conteúdo |
+|---|---|---|
+| `GenieWindows.Core.Tests` | 128 | malha Genie (formas, limites, 4 bordas, monotonicidade, opacidade), transformações de borda, easing, linha do tempo e reversão, resolução de destino (multi-monitor, DPI 100% e 200%, barra oculta, cursor), validação/normalização e persistência das configurações (arquivos corrompidos, grandes, gravação atômica), política de janelas |
+| `GenieWindows.Platform.Tests` | 19 | integração real com Win32/DWM e o motor |
+
+Os testes de integração abrem uma janela auxiliar (`GenieWindows.TestTarget`, verde com uma faixa
+magenta), minimizam e restauram de verdade e **capturam a tela** durante a animação para conferir
+que a faixa magenta aparece onde a malha deveria estar. Também cobrem:
+
+- miniaturas DWM de janelas minimizadas; ocultação/reexibição de janela de outro processo;
+- pausa (restaura a animação do Windows), exclusão por processo, reversão no meio da animação;
+- **estabilidade**: 20 ciclos minimizar/restaurar sem vazamento de objetos USER/GDI e handles;
+- **recuperação de falha**: estado gravado por um "processo morto" é restaurado na inicialização;
+- iniciar/parar duas vezes; registro de inicialização (em uma chave de teste, nunca na chave Run real);
+- **desempenho**: cálculo da malha e atualização de miniaturas dentro do orçamento de um quadro.
+
+`GENIE_DUMP_DIR=<pasta>` salva as capturas dos testes visuais.
+
+## Última execução (local)
+
+Windows 11 Pro build 26200, x64, dois monitores (1920×1080 + 1080×1920 em retrato), 100%:
+
+- Core: **128/128** aprovados
+- Platform/integração: **19/19** aprovados (~25 s)
+
+## Verificações manuais realizadas
+
+- Bloco de Notas do Windows 11 e Microsoft Edge: minimizar/restaurar com efeito, janela termina
+  visível e sem `WS_EX_LAYERED` residual.
+- Bandeja ociosa 20 s: CPU 0,000%, 16 MB privados. Janela aberta: ~48 MB; após fechar: ~49 MB.
+- Morte forçada do processo → próxima execução registrou e restaurou a animação do Windows.
+- MSI: instalação por usuário, atalho, execução, desinstalação com o app aberto — o app foi
+  encerrado de forma limpa, a animação restaurada, a entrada "Iniciar com o Windows", os arquivos,
+  o atalho e o registro do produto removidos.
+- ARM64: compila e empacota; **não executado** (sem hardware ARM64).

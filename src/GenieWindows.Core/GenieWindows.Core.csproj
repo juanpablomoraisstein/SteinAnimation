@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>GenieWindows.Core</RootNamespace>
+    <Description>Platform-independent geometry, animation, layout, policy and settings logic for Genie Windows.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GenieWindows.Core.Tests" />
+  </ItemGroup>
+</Project>

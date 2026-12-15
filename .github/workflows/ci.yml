@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build GenieWindows.sln -c Release
+      - name: Test (unit + non-desktop)
+        # Desktop tests minimize real windows and capture the screen; they need an interactive
+        # session and are run locally (see docs/TESTING.md).
+        run: dotnet test GenieWindows.sln -c Release --no-build --filter "Category!=Desktop" --logger trx --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults
+
+  package:
+    needs: build-test
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        runtime: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = '1.0.0'
+          if ('${{ github.ref_type }}' -eq 'tag') { $v = '${{ github.ref_name }}'.TrimStart('v') }
+          "value=$v" >> $env:GITHUB_OUTPUT
+      - name: Publish, zip and MSI
+        shell: pwsh
+        run: ./build-release.ps1 -Runtime ${{ matrix.runtime }} -Version ${{ steps.version.outputs.value }} -OutputRoot "${{ runner.temp }}\rel"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenieWindows-${{ matrix.runtime }}
+          path: ${{ runner.temp }}\rel\dist\*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: GenieWindows-*
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

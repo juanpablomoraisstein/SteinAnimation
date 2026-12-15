@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <RootNamespace>GenieWindows.Engine</RootNamespace>
+    <Description>Animation engine: listens to minimize/restore events and plays the genie effect.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GenieWindows.Core\GenieWindows.Core.csproj" />
+    <ProjectReference Include="..\GenieWindows.Platform\GenieWindows.Platform.csproj" />
+    <InternalsVisibleTo Include="GenieWindows.Platform.Tests" />
+  </ItemGroup>
+</Project>

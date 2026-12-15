@@ -1,0 +1,58 @@
+# Arquitetura
+
+```
+GenieWindows.App (WPF, bandeja, UI)          ─┐
+    └─ GenieWindows.Engine (thread STA, loop)  │  net9.0-windows
+         └─ GenieWindows.Platform (Win32/DWM)  ─┘
+              └─ GenieWindows.Core (lógica pura, net9.0, 100% testável)
+```
+
+| Projeto | Responsabilidade |
+|---|---|
+| `Core` | Geometria (`GenieMesh`, `DockSpace`), easing e linha do tempo, layout de telas e resolução do destino, configurações (modelo, validação, persistência atômica), política de janelas |
+| `Platform` | P/Invoke, inspeção de janelas, monitores/barras de tarefas, janela sobreposta, faixas de miniatura DWM, ocultação de janela, ganchos WinEvent, `SPI_SETANIMATION`, registro de inicialização, medição de recursos |
+| `Engine` | Orquestra tudo numa thread dedicada: eventos → política → animação → quadros sincronizados com `DwmFlush`; recuperação após falha |
+| `App` | Composição, UI MVVM, tema/Mica, bandeja, instância única, log local |
+
+## Fluxo de minimizar
+
+1. `EVENT_SYSTEM_FOREGROUND`/`EVENT_OBJECT_LOCATIONCHANGE` (limitado ao processo em primeiro plano)
+   e `EVENT_SYSTEM_MOVESIZEEND` mantêm um cache da geometria das janelas — no evento
+   `MINIMIZESTART` a janela já está em -32000,-32000, então a posição vem do cache ou de
+   `GetWindowPlacement`.
+2. `WindowPolicy` decide se a janela pode ser animada (sistema, UAC, protegida, excluída...).
+3. `TargetResolver` escolhe a barra de tarefas e o ponto de destino (monitor da janela, cursor,
+   alinhamento da barra, barra oculta).
+4. `ThumbnailStrips` registra N miniaturas DWM da janela na `OverlayWindow`
+   (`WS_EX_LAYERED | TRANSPARENT | TOOLWINDOW | TOPMOST | NOACTIVATE`, color key preta, `HTTRANSPARENT`).
+5. A cada quadro: `AnimationTimeline` → easing → `GenieMesh.Build` gera o retângulo de origem e
+   destino de cada faixa → `DwmUpdateThumbnailProperties` (só para faixas que mudaram) → `DwmFlush`.
+6. Ao terminar, as miniaturas são liberadas e a sobreposição volta a um pool (máx. 2).
+
+## Fluxo de restaurar
+
+Igual, invertido no tempo. Antes do primeiro quadro, a janela real é ocultada com
+`WS_EX_LAYERED` + alfa 0 (`WindowHider`); a miniatura DWM continua mostrando o conteúdo. No fim,
+o estilo original é restaurado. Uma animação em andamento pode ser revertida
+(`AnimationTimeline.Reverse`) sem salto.
+
+## Malha Genie
+
+No espaço da barra (a barra sempre "embaixo", `DockSpace` converte as 4 bordas):
+
+- fase de curva: as bordas laterais se afunilam até a largura do alvo com a função
+  `u^a / (u^a + (1-u)^a)`, `a = 1 + 4·curvatura`; a duração dessa fase vem da intensidade;
+- fase de sucção: a janela desliza para dentro da linha da barra mantendo seu comprimento;
+- esmaecimento opcional após 80% do progresso.
+
+Número de faixas: altura / pixels por faixa (Alta 3, Equilibrada 5, Desempenho 8), entre 16 e 160.
+
+## Segurança e robustez
+
+- Nenhuma injeção, nenhum serviço, nenhum privilégio (`asInvoker`). Ganchos fora de processo com
+  `WINEVENT_SKIPOWNPROCESS`.
+- `recovery.json` registra a alteração do `SPI` e janelas ocultas; ao iniciar, a recuperação
+  confere PID, classe e alfa antes de reexibir qualquer janela.
+- Encerramento: `--exit`, menu Sair, fim de sessão e exceções fatais restauram o estado.
+- Configurações: JSON validado e normalizado (limites, NaN, enums desconhecidos), arquivos > 256 KB
+  rejeitados, arquivo corrompido renomeado para `.corrupt`, gravação atômica.
