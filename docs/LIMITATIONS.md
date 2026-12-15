@@ -88,7 +88,9 @@ injetar código no Explorer, o que este projeto não faz. Por isso:
   1,8×, o máximo sem um ícone invadir o vizinho;
 - a barra não muda de altura: o ícone cresce até ocupá-la quase toda. Só contadores de notificação
   podem passar um pouco da borda superior;
-- os ícones vêm da imagem da barra (24 px a 100%), então ampliados são nítidos, mas não ganham detalhe;
+- os ícones ampliados são os originais dos aplicativos (128 px). A Pesquisa, os contadores de
+  notificação e ícones que o aplicativo trocou ou não oferece vêm da imagem da barra (24 px a 100%):
+  têm contorno liso, mas não ganham detalhe. No modo por faixas isso vale para todos;
 - ao segurar o botão do mouse (arrastar ícones), a ampliação recua para não atrapalhar;
 - só ícones simples são ampliados: botões com rótulo, caixa de pesquisa larga, relógio e bandeja do
   sistema ficam como estão. Barras verticais de ferramentas de terceiros também;

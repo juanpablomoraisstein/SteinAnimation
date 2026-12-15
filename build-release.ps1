@@ -15,7 +15,7 @@
 param(
     [ValidateSet('win-x64', 'win-arm64')]
     [string]$Runtime = 'win-x64',
-    [string]$Version = '1.3.0',
+    [string]$Version = '1.3.1',
     [string]$OutputRoot = (Join-Path $env:TEMP 'stein-release'),
     [switch]$SkipMsi
 )

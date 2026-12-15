@@ -84,6 +84,9 @@ configurações e as peças de `Platform` (`OverlayWindow`, `ThumbnailStrips`).
    ícone (sem o indicador de aplicativo aberto) e cresce dentro da barra, cobrindo o original. Com a GPU, a
    placa translúcida do botão é removida e o ícone nativo é coberto com o fundo da própria barra,
    interpolado das margens vazias do botão (`ScreenPatch`, uma leitura ao entrar na barra).
+   O desenho vem do ícone original do aplicativo em 128 px (`AppIcons`, pela API do shell, a partir do
+   identificador do botão). `IconMatch` só o aceita se for a mesma imagem que a barra mostra; o shader
+   mantém ao vivo o que a barra desenha por cima dele, como contadores.
    As medidas saem da altura do botão, então seguem o DPI de cada monitor.
 6. Quando o cursor sai, as escalas voltam a 1 e tudo é liberado.
 

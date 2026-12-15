@@ -66,6 +66,7 @@ internal static class Shaders
         {
             float4 Quad;      // clip-space left, top, right, bottom
             float4 Source;    // texel left, top, right, bottom
+            float4 ArtBox;    // high-resolution icon: texel left, top, size, opacity
             float4 Style;     // shadow strength, shadow offset (texels), button left, button right (texels)
         };
         Texture2D Bar : register(t0);
@@ -81,10 +82,14 @@ internal static class Shaders
             return o;
         }
 
+        float4 Raw(int2 p)
+        {
+            return any(p < (int2)Source.xy) || any(p >= (int2)Source.zw) ? 0 : Bar.Load(int3(p, 0));
+        }
+
         float4 Texel(int2 p)
         {
-            if (any(p < (int2)Source.xy) || any(p >= (int2)Source.zw)) return 0;
-            float4 c = Bar.Load(int3(p, 0));
+            float4 c = Raw(p);
             // Icons are opaque; the hover/active plate behind them is a faint translucent fill.
             return c * saturate((c.a - 0.45) / 0.4);
         }
@@ -93,28 +98,79 @@ internal static class Shaders
 
     /// <summary>Dock icon: sharp enlargement without the button background, over a soft shadow.</summary>
     public const string Icon = IconCommon + """
+        Texture2D Art : register(t1);
+        SamplerState Smp : register(s0);
+
         float4 Weights(float f)
         {
             float f2 = f * f, f3 = f2 * f;
             return float4(-f + 2 * f2 - f3, 2 - 5 * f2 + 3 * f3, f + 4 * f2 - 3 * f3, f3 - f2) * 0.5;
         }
 
-        float4 PS(V i) : SV_Target
+        float Box(float f, int k) { return k == 0 ? 1 - f : k == 5 ? f : 1; }
+
+        // Live enlargement of what the taskbar shows, with the soft edge tightened as it grows.
+        float4 Native(float2 t, float zoom)
         {
-            float2 p = i.t - 0.5;
+            float2 p = t - 0.5;
             int2 b = (int2)floor(p);
             float4 wx = Weights(p.x - b.x), wy = Weights(p.y - b.y);
             float4 c = 0;
             [unroll] for (int y = 0; y < 4; y++)
                 [unroll] for (int x = 0; x < 4; x++)
-                    c += Texel(b + int2(x - 1, y - 1)) * (wx[x] * wy[y]);
+                    c += Raw(b + int2(x - 1, y - 1)) * (wx[x] * wy[y]);
             c = saturate(c);
             c.rgb = min(c.rgb, c.a);
+            // Cutting the faint button plate after enlarging, not before, keeps round edges round.
+            float a = saturate((c.a - 0.5) * max(2.5, 1.5 * zoom) + 0.5);
+            return c * (a / max(c.a, 0.1));
+        }
 
+        // Where the taskbar differs from the plain icon near its right corners: a counter or status dot.
+        float Badge(float2 t, float2 uv, float lod)
+        {
+            float2 p = t - 0.5;
+            int2 b = (int2)floor(p);
+            float2 f = p - b;
+            float sum = 0;
+            [unroll] for (int y = -1; y <= 2; y++)
+                [unroll] for (int x = -1; x <= 2; x++)
+                {
+                    int2 q = b + int2(x, y);
+                    float2 at = (q + 0.5 - ArtBox.xy) / ArtBox.zz;
+                    float4 plain = all(at == saturate(at)) ? Art.SampleLevel(Smp, at, lod) : 0;
+                    float4 d = abs(Texel(q) - plain);
+                    float2 w = float2(x == -1 ? 1 - f.x : x == 2 ? f.x : 1, y == -1 ? 1 - f.y : y == 2 ? f.y : 1);
+                    sum += saturate(2 * max(max(d.r, d.g), max(d.b, d.a))) * w.x * w.y;
+                }
+            float corner = min(distance(uv, float2(1, 0)), distance(uv, float2(1, 1)));
+            return smoothstep(0.38, 0.55, sum / 9) * (1 - smoothstep(0.55, 0.65, corner));
+        }
+
+        float4 PS(V i) : SV_Target
+        {
+            float2 dx = ddx(i.t), dy = ddy(i.t);
+            float4 c = Native(i.t, 1 / max(length(dx), 0.01));
+            if (ArtBox.w > 0)
+            {
+                float2 uv = (i.t - ArtBox.xy) / ArtBox.zz;
+                float2 texel = float2(abs(dx.x), abs(dy.y)) / ArtBox.zz;
+                float2 inside = saturate((0.5 - abs(uv - 0.5)) / texel + 0.5);
+                // Slightly sharper than the exact mip level.
+                float4 art = Art.SampleGrad(Smp, uv, dx / ArtBox.zz * 0.7, dy / ArtBox.zz * 0.7) * (inside.x * inside.y);
+                float size, high, levels;
+                Art.GetDimensions(0, size, high, levels);
+                art = lerp(art, c, Badge(i.t, uv, log2(size / ArtBox.z)));
+                c = lerp(c, art, ArtBox.w);
+            }
+
+            float2 s = i.t - float2(0, Style.y) - 0.5;
+            int2 o = (int2)floor(s);
+            s -= o;
             float shadow = 0;
-            [unroll] for (int sy = -2; sy <= 2; sy++)
-                [unroll] for (int sx = -2; sx <= 2; sx++)
-                    shadow += Texel((int2)floor(i.t + float2(sx, sy - Style.y))).a;
+            [unroll] for (int sy = 0; sy < 6; sy++)
+                [unroll] for (int sx = 0; sx < 6; sx++)
+                    shadow += Texel(o + int2(sx - 2, sy - 2)).a * Box(s.x, sx) * Box(s.y, sy);
             return c + float4(0, 0, 0, shadow / 25 * Style.x * (1 - c.a));
         }
         """;
@@ -138,6 +194,8 @@ internal static class Shaders
             [unroll] for (int y = -1; y <= 1; y++)
                 [unroll] for (int x = -1; x <= 1; x++)
                     mask = max(mask, Texel(p + int2(x, y)).a);
+            // A picture that may be translucent (the search lens) is covered completely.
+            if (all(i.t > ArtBox.xy) && all(i.t < ArtBox.xy + ArtBox.zz)) mask = max(mask, ArtBox.w * 0.5);
             float k = saturate((i.t.x - Style.z) / (Style.w - Style.z));
             float3 back = lerp(Margin((int)Style.z + 1, p.y), Margin((int)Style.w - 3, p.y), k);
             return float4(back, 1) * saturate(mask * 2);

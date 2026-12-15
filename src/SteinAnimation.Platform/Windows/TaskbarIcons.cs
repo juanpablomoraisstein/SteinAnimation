@@ -4,12 +4,22 @@ using static SteinAnimation.Platform.Native.NativeMethods;
 
 namespace SteinAnimation.Platform.Windows;
 
+/// <summary>An icon button of a taskbar.</summary>
+/// <param name="Bounds">Relative to the taskbar, in pixels.</param>
+/// <param name="AppId">Application user model id, <see cref="TaskbarIcons.StartButton"/>, or null for other system buttons.</param>
+public readonly record struct TaskbarButton(RectI Bounds, string? AppId);
+
 /// <summary>
 /// Finds the taskbar and its icon buttons. Read-only: positions come from UI Automation, the public
 /// accessibility API, and nothing is injected into or changed in Explorer.
 /// </summary>
 public static class TaskbarIcons
 {
+    /// <summary>Stands for an application id on the Start button.</summary>
+    public const string StartButton = "StartButton";
+
+    private const string AppIdPrefix = "Appid: ";
+
     private static readonly Condition IconButtons = new OrCondition(
         new PropertyCondition(AutomationElement.ClassNameProperty, "Taskbar.TaskListButtonAutomationPeer"),
         new PropertyCondition(AutomationElement.AutomationIdProperty, "StartButton"),
@@ -44,7 +54,7 @@ public static class TaskbarIcons
     /// Takes tens of milliseconds: call it from a background thread. Returns an empty list when the
     /// taskbar cannot be read or is not horizontal.
     /// </summary>
-    public static IReadOnlyList<RectI> Locate(IntPtr taskbar)
+    public static IReadOnlyList<TaskbarButton> Locate(IntPtr taskbar)
     {
         var previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         try
@@ -57,6 +67,7 @@ public static class TaskbarIcons
             var request = new CacheRequest { AutomationElementMode = AutomationElementMode.None };
             request.Add(AutomationElement.BoundingRectangleProperty);
             request.Add(AutomationElement.IsOffscreenProperty);
+            request.Add(AutomationElement.AutomationIdProperty);
 
             // The root is looked up first: inside the request it would come back without a live reference.
             var root = AutomationElement.FromHandle(taskbar);
@@ -66,7 +77,7 @@ public static class TaskbarIcons
                 found = root.FindAll(TreeScope.Descendants, IconButtons);
             }
 
-            var result = new List<RectI>(found.Count);
+            var result = new List<TaskbarButton>(found.Count);
             foreach (AutomationElement element in found)
             {
                 var r = element.Cached.BoundingRectangle;
@@ -77,10 +88,13 @@ public static class TaskbarIcons
                     continue;
                 }
 
-                result.Add(new RectD(r.Left, r.Top, r.Right, r.Bottom).ToRectI().Offset(-bar.Left, -bar.Top));
+                var id = element.Cached.AutomationId;
+                result.Add(new TaskbarButton(
+                    new RectD(r.Left, r.Top, r.Right, r.Bottom).ToRectI().Offset(-bar.Left, -bar.Top),
+                    id.StartsWith(AppIdPrefix, StringComparison.Ordinal) ? id[AppIdPrefix.Length..] : id == StartButton ? id : null));
             }
 
-            result.Sort((a, b) => a.Left.CompareTo(b.Left));
+            result.Sort((a, b) => a.Bounds.Left.CompareTo(b.Bounds.Left));
             return result;
         }
         catch (Exception ex) when (ex is ElementNotAvailableException

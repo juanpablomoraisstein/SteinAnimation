@@ -20,12 +20,12 @@ Instalação silenciosa: `SteinAnimation-Setup.exe /quiet`
 ## MSI
 
 Para quem prefere o pacote puro: `SteinAnimation-<versão>-x64.msi` (ou `-arm64.msi`). Silencioso:
-`msiexec /i SteinAnimation-1.3.0-x64.msi /qn`. Use um ou outro, não os dois.
+`msiexec /i SteinAnimation-1.3.1-x64.msi /qn`. Use um ou outro, não os dois.
 
 ## Desinstalação
 
 *Configurações → Aplicativos → Aplicativos instalados → Stein Animation → Desinstalar*, ou
-`SteinAnimation-Setup.exe /uninstall /quiet` (pelo MSI: `msiexec /x SteinAnimation-1.3.0-x64.msi /qn`).
+`SteinAnimation-Setup.exe /uninstall /quiet` (pelo MSI: `msiexec /x SteinAnimation-1.3.1-x64.msi /qn`).
 
 O desinstalador encerra o Stein Animation se estiver rodando (restaurando a animação do Windows),
 remove a entrada "Iniciar com o Windows", os arquivos e o atalho. **Mantém** suas configurações em

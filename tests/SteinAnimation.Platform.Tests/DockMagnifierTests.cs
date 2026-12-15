@@ -43,7 +43,7 @@ public sealed class DockMagnifierTests : IDisposable
             var handle = TaskbarIcons.TaskbarAt(new PointI(info.Bounds.Left + 4, (info.Bounds.Top + info.Bounds.Bottom) / 2));
             if (handle != IntPtr.Zero)
             {
-                result.Add((handle, TaskbarIcons.GetBounds(handle)!.Value, TaskbarIcons.Locate(handle)));
+                result.Add((handle, TaskbarIcons.GetBounds(handle)!.Value, [.. TaskbarIcons.Locate(handle).Select(b => b.Bounds)]));
             }
         }
 
@@ -97,6 +97,16 @@ public sealed class DockMagnifierTests : IDisposable
     }
 
     [Fact]
+    public void AppIcons_AreLoadedInHighResolution()
+    {
+        var icon = AppIcons.Load("Microsoft.Windows.Explorer");
+        Assert.NotNull(icon);
+        Assert.Equal(128, icon.Size);
+        Assert.Contains(icon.Pixels, p => p != 0);
+        Assert.Null(AppIcons.Load("SteinAnimation.Tests.DoesNotExist"));
+    }
+
+    [Fact]
     public void Wave_WorksOnEveryTaskbarAndLeavesClicksToWindows()
     {
         using var dock = new DockMagnifier(null, () => _cursor.Point);
@@ -120,6 +130,13 @@ public sealed class DockMagnifierTests : IDisposable
             {
                 before.Save(Path.Combine(dir, $"dock-{bounds.Width}-before.png"));
                 during.Save(Path.Combine(dir, $"dock-{bounds.Width}-during.png"));
+                for (var i = 0; i < icons.Count; i++)
+                {
+                    MoveTo(bounds, icons[i]);
+                    Thread.Sleep(700);
+                    using var one = Screen.Capture(strip);
+                    one.Save(Path.Combine(dir, $"dock-{bounds.Width}-icon{i}.png"));
+                }
             }
 
             Assert.True(CountChanged(before, during) > 100, "magnified icons must be visible");

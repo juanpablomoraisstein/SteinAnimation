@@ -1,5 +1,7 @@
+using SteinAnimation.Core.Dock;
 using SteinAnimation.Core.Geometry;
 using SteinAnimation.Platform.Gpu;
+using SteinAnimation.Platform.Windows;
 
 namespace SteinAnimation.Engine;
 
@@ -40,9 +42,12 @@ internal sealed class GpuStagePool(IEngineLog log, string owner) : IDisposable
     private const int MaxIdle = 2;
     private const int MaxFailures = 3;
     private readonly Stack<GpuStage> _idle = new();
+    private readonly Dictionary<IconArt, IconTexture> _icons = new(ReferenceEqualityComparer.Instance);
     private GpuDevice? _device;
     private int _rented;
     private int _failures;
+
+    public AppIcons AppIcons { get; } = new();
 
     /// <summary>Creates the device and one stage ahead of time, so the first effect does not wait.</summary>
     public void Warm()
@@ -97,6 +102,20 @@ internal sealed class GpuStagePool(IEngineLog log, string owner) : IDisposable
 
     public ScreenPatch? CaptureScreen(RectI area) => _device is null ? null : ScreenPatch.Capture(_device, area);
 
+    /// <summary>Creates a texture owned by the caller.</summary>
+    public IconTexture? CreateIcon(IconArt art) => _device is null ? null : new IconTexture(_device, art);
+
+    /// <summary>Returns the shared texture of an application icon.</summary>
+    public IconTexture? GetIcon(IconArt art)
+    {
+        if (!_icons.TryGetValue(art, out var texture) && _device is not null)
+        {
+            _icons[art] = texture = new IconTexture(_device, art);
+        }
+
+        return texture;
+    }
+
     public void Return(GpuStage stage)
     {
         _rented--;
@@ -126,6 +145,12 @@ internal sealed class GpuStagePool(IEngineLog log, string owner) : IDisposable
             _idle.Pop().Dispose();
         }
 
+        foreach (var icon in _icons.Values)
+        {
+            icon.Dispose();
+        }
+
+        _icons.Clear();
         _device?.Dispose();
         _device = null;
     }

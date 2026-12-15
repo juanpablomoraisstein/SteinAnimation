@@ -16,7 +16,11 @@ namespace SteinAnimation.Platform.Gpu;
 /// <param name="Destination">Where to draw it, in screen pixels.</param>
 /// <param name="Button">The whole taskbar button, same coordinates as <paramref name="Source"/>.</param>
 /// <param name="Shadow">Shadow strength, 0..1.</param>
-public readonly record struct IconSprite(RectI Source, RectD Destination, RectI Button, double Shadow);
+/// <param name="Art">The application's own icon in high resolution, when it is what the taskbar shows.</param>
+/// <param name="ArtArea">Where that icon is in the captured taskbar.</param>
+/// <param name="ArtOpacity">0 shows the enlarged taskbar, 1 the high-resolution icon.</param>
+public readonly record struct IconSprite(
+    RectI Source, RectD Destination, RectI Button, double Shadow, IconTexture? Art = null, RectI ArtArea = default, double ArtOpacity = 0);
 
 /// <summary>
 /// Click-through, per-pixel transparent overlay drawn by Direct3D. Each frame is presented as a
@@ -126,14 +130,15 @@ public sealed class GpuOverlay : IDisposable
             _gpu.Context.PSSetShaderResource(1, background.View);
             foreach (var icon in icons)
             {
-                DrawIcon(icon, icon.Source.Offset(bar.Left, bar.Top).ToRectD());
+                DrawIcon(icon, icon.Source.Offset(bar.Left, bar.Top).ToRectD(), icon.Art is null ? icon.ArtOpacity : 0);
             }
         }
 
         _gpu.Bind(_renderTarget!, Bounds.Width, Bounds.Height, _gpu.IconVertex, _gpu.IconPixel, texture.View!, PrimitiveTopology.TriangleStrip);
         foreach (var icon in icons)
         {
-            DrawIcon(icon, icon.Destination);
+            _gpu.Context.PSSetShaderResource(1, icon.Art?.View!);
+            DrawIcon(icon, icon.Destination, icon.Art is null ? 0 : icon.ArtOpacity);
         }
 
         Present();
@@ -155,7 +160,7 @@ public sealed class GpuOverlay : IDisposable
         return new Vector2((float)((p.X - frame.Left) / frame.Width), (float)((p.Y - frame.Top) / frame.Height));
     }
 
-    private void DrawIcon(in IconSprite icon, RectD d)
+    private void DrawIcon(in IconSprite icon, RectD d, double opacity)
     {
         _gpu.SetConstants(new IconConstants
         {
@@ -163,6 +168,7 @@ public sealed class GpuOverlay : IDisposable
                 (float)((d.Left - Bounds.Left) / Bounds.Width * 2 - 1), (float)(1 - (d.Top - Bounds.Top) / Bounds.Height * 2),
                 (float)((d.Right - Bounds.Left) / Bounds.Width * 2 - 1), (float)(1 - (d.Bottom - Bounds.Top) / Bounds.Height * 2)),
             Source = new Vector4(icon.Source.Left, icon.Source.Top, icon.Source.Right, icon.Source.Bottom),
+            ArtBox = new Vector4(icon.ArtArea.Left, icon.ArtArea.Top, icon.ArtArea.Width, (float)opacity),
             Style = new Vector4((float)icon.Shadow, ShadowOffset, icon.Button.Left, icon.Button.Right),
         });
         _gpu.Context.Draw(4, 0);
@@ -181,6 +187,6 @@ public sealed class GpuOverlay : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private struct IconConstants
     {
-        public Vector4 Quad, Source, Style;
+        public Vector4 Quad, Source, ArtBox, Style;
     }
 }

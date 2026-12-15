@@ -170,7 +170,7 @@ public class ThumbnailAndHiderTests
     {
         Win32.UsePhysicalPixels();
         using var target = new TestTargetProcess(260, 180, 500, 360);
-        Win32.SetForegroundWindow(target.Handle);
+        Win32.KeepOnTop(target.Handle);
         using (var hidden = WindowHider.TryHide(target.Handle))
         {
             Assert.NotNull(hidden);

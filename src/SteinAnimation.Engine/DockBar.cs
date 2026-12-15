@@ -25,6 +25,9 @@ internal sealed class DockBar : IDisposable
     private const double VisibleScale = 1.004;
     private const double MaxShadow = 0.55;
 
+    /// <summary>The high-resolution icon fades in over this much growth, so the swap is not visible.</summary>
+    private const double ArtFadeScale = 0.12;
+
     private readonly IntPtr _taskbar;
     private readonly IEngineLog _log;
     private readonly GpuStagePool? _gpuPool;
@@ -32,14 +35,17 @@ internal sealed class DockBar : IDisposable
     private GpuStage? _stage;
     private ScreenPatch? _background;
     private bool _gpuActive;
-    private IReadOnlyList<RectI> _buttons = [];
+    private readonly Dictionary<string, (IconTexture Texture, int X, int Y)?> _art = new(StringComparer.OrdinalIgnoreCase);
+    private IconTexture? _startLogo;
+    private RectI[] _buttons = [];
+    private string?[] _appIds = [];
     private RectI _bar;
     private OverlayWindow? _overlay;
     private ThumbnailStrips? _thumbnails;
     private GenieStrip[] _strips = [];
     private double[] _scales = [];
     private double[] _targets = [];
-    private Task<IReadOnlyList<RectI>>? _locating;
+    private Task<IReadOnlyList<TaskbarButton>>? _locating;
     private double _nextRefresh;
     private double _nextRaise;
     private double _pressedSince = double.NaN;
@@ -73,7 +79,7 @@ internal sealed class DockBar : IDisposable
         }
 
         UpdateButtons(bar, cursorX is not null, nowMs);
-        if (_buttons.Count == 0)
+        if (_buttons.Length == 0)
         {
             return cursorX is null ? DockBarState.Finished : DockBarState.Settled;
         }
@@ -81,7 +87,7 @@ internal sealed class DockBar : IDisposable
         var moving = false;
         var anyVisible = false;
         var pitch = DockWave.Pitch(_buttons);
-        for (var i = 0; i < _buttons.Count; i++)
+        for (var i = 0; i < _buttons.Length; i++)
         {
             var center = bar.Left + (_buttons[i].Left + _buttons[i].Right) / 2.0;
             _targets[i] = cursorX is { } x ? DockWave.Scale(x - center, pitch, settings.Shape) : 1;
@@ -132,8 +138,10 @@ internal sealed class DockBar : IDisposable
 
         try
         {
+            _gpuPool!.AppIcons.RetryMissing();
+
             // Nothing of ours covers the bar yet, so this is its real background.
-            _background = _gpuPool!.CaptureScreen(bar);
+            _background = _gpuPool.CaptureScreen(bar);
             _stage.Overlay.Place(OverlayBounds(bar));
             if (!_stage.Capture.Begin(_taskbar, new WindowGeometry(bar, bar, false)))
             {
@@ -167,14 +175,18 @@ internal sealed class DockBar : IDisposable
             }
 
             _sprites.Clear();
-            for (var i = 0; i < _buttons.Count; i++)
+            for (var i = 0; i < _buttons.Length; i++)
             {
                 if (_scales[i] > VisibleScale)
                 {
                     var icon = DockWave.IconArea(_buttons[i]);
                     var d = DockWave.Magnify(icon, _scales[i]);
                     var destination = new RectD(d.Left + bar.Left, d.Top + bar.Top, d.Right + bar.Left, d.Bottom + bar.Top);
-                    _sprites.Add(new IconSprite(icon, destination, _buttons[i], Math.Min(1, (_scales[i] - 1) / 0.6) * MaxShadow));
+                    var shadow = Math.Min(1, (_scales[i] - 1) / 0.6) * MaxShadow;
+                    var opacity = Math.Min(1, (_scales[i] - 1) / ArtFadeScale);
+                    _sprites.Add(FindArt(i) is { } art
+                        ? new IconSprite(icon, destination, _buttons[i], shadow, art.Texture, art.Area, opacity)
+                        : new IconSprite(icon, destination, _buttons[i], shadow, null, DockWave.PlainIcon(_buttons[i]), opacity));
                 }
             }
 
@@ -201,6 +213,40 @@ internal sealed class DockBar : IDisposable
         }
     }
 
+    /// <summary>The app's own icon and its place on the bar, if it is the picture the bar is showing.</summary>
+    private (IconTexture Texture, RectI Area)? FindArt(int index)
+    {
+        if (_appIds[index] is not { } id || _background is null)
+        {
+            return null;
+        }
+
+        var plain = DockWave.PlainIcon(_buttons[index]);
+        if (!_art.TryGetValue(id, out var known))
+        {
+            IconArt? icon;
+            if (id == TaskbarIcons.StartButton)
+            {
+                icon = StartLogo.Create(_background.Pixels, _background.Width, _background.Height, plain);
+            }
+            else if (!_gpuPool!.AppIcons.TryGet(id, out icon))
+            {
+                return null; // Still loading.
+            }
+
+            if (icon is not null
+                && IconMatch.Find(icon, _background.Pixels, _background.Width, _background.Height, plain) is { } place
+                && (id == TaskbarIcons.StartButton ? _startLogo = _gpuPool!.CreateIcon(icon) : _gpuPool!.GetIcon(icon)) is { } texture)
+            {
+                known = (texture, place.Left - plain.Left, place.Top - plain.Top);
+            }
+
+            _art[id] = known;
+        }
+
+        return known is { } art ? (art.Texture, plain.Offset(art.X, art.Y)) : null;
+    }
+
     private void AbandonGpu(Exception ex)
     {
         _gpuPool!.ReportFailure(ex);
@@ -212,6 +258,9 @@ internal sealed class DockBar : IDisposable
         _background?.Dispose();
         _background = null;
         _gpuActive = false;
+        _art.Clear();
+        _startLogo?.Dispose();
+        _startLogo = null;
         if (_stage is { } stage)
         {
             _stage = null;
@@ -247,12 +296,13 @@ internal sealed class DockBar : IDisposable
             {
                 _log.Write(LogLevel.Warning, $"Could not read the taskbar icons: {done.Exception!.GetBaseException().Message}");
             }
-            else if (!done.Result.SequenceEqual(_buttons))
+            else if (done.Result.Select(b => b.Bounds).ToArray() is var buttons
+                && (!buttons.SequenceEqual(_buttons) || !done.Result.Select(b => b.AppId).SequenceEqual(_appIds)))
             {
-                var buttons = done.Result;
+                _appIds = [.. done.Result.Select(b => b.AppId)];
                 _scales = DockWave.CarryOver(_buttons, _scales, buttons);
-                _targets = new double[buttons.Count];
-                if (buttons.Count != _buttons.Count)
+                _targets = new double[buttons.Length];
+                if (buttons.Length != _buttons.Length)
                 {
                     _thumbnails?.Dispose();
                     _thumbnails = null;
@@ -275,14 +325,14 @@ internal sealed class DockBar : IDisposable
         if (_thumbnails is null || bar.Width != _bar.Width || bar.Height != _bar.Height)
         {
             _thumbnails?.Dispose();
-            _thumbnails = ThumbnailStrips.Create(_overlay.Handle, _taskbar, new WindowGeometry(bar, bar, false), _buttons.Count);
+            _thumbnails = ThumbnailStrips.Create(_overlay.Handle, _taskbar, new WindowGeometry(bar, bar, false), _buttons.Length);
             if (_thumbnails is null)
             {
                 _log.Write(LogLevel.Warning, "DWM refused thumbnails of the taskbar.");
                 return false;
             }
 
-            _strips = new GenieStrip[_buttons.Count];
+            _strips = new GenieStrip[_buttons.Length];
         }
 
         // Re-showing also puts the overlay above the taskbar again after a click raised it.
@@ -305,7 +355,7 @@ internal sealed class DockBar : IDisposable
 
     private void Draw(RectI bar)
     {
-        for (var i = 0; i < _buttons.Count; i++)
+        for (var i = 0; i < _buttons.Length; i++)
         {
             ref var strip = ref _strips[i];
             strip.Visible = _scales[i] > VisibleScale;

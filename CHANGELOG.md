@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.3.1
+
+- Dock Magnification: os ícones ampliados agora usam o **ícone original de cada aplicativo em alta
+  resolução**, em vez de ampliar a imagem de 24 px da barra. O logotipo do Iniciar é redesenhado.
+- Contadores de notificação, a lupa da Pesquisa e as sombras têm contorno liso.
+- Se o ícone original for diferente do que a barra mostra, a imagem da barra continua sendo usada.
+
 ## 1.3.0
 
 - Efeito Genie desenhado pela **placa de vídeo**: bordas curvas e lisas, sem os degraus, e a janela

@@ -14,13 +14,26 @@ public sealed class ScreenPatch : IDisposable
     private const uint SrcCopy = 0x00CC0020;
     private readonly ID3D11Texture2D _texture;
 
+    private readonly byte[] _pixels;
+
     private ScreenPatch(GpuDevice gpu, int width, int height, IntPtr pixels)
     {
+        Width = width;
+        Height = height;
+        _pixels = new byte[width * height * 4];
+        Marshal.Copy(pixels, _pixels, 0, _pixels.Length);
         _texture = gpu.Device.CreateTexture2D(
             new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)width, (uint)height, 1, 1, BindFlags.ShaderResource),
             new[] { new SubresourceData(pixels, (uint)(width * 4)) });
         View = gpu.Device.CreateShaderResourceView(_texture);
     }
+
+    public int Width { get; }
+
+    public int Height { get; }
+
+    /// <summary>BGRA, top row first.</summary>
+    public ReadOnlySpan<byte> Pixels => _pixels;
 
     internal ID3D11ShaderResourceView View { get; }
 

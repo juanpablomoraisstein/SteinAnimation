@@ -69,6 +69,15 @@ public static class DockWave
         return new RectD(cx - IconHalfWidth * k, cy - IconTop * k, cx + IconHalfWidth * k, cy + IconBottom * k).ToRectI();
     }
 
+    /// <summary>Where the taskbar draws the application icon itself, without room for badges.</summary>
+    public static RectI PlainIcon(RectI button)
+    {
+        var size = (int)Math.Round(24 * button.Height / ReferenceButton);
+        var left = (int)Math.Round((button.Left + button.Right - size) / 2.0);
+        var top = (int)Math.Round((button.Top + button.Bottom - size) / 2.0);
+        return new RectI(left, top, left + size, top + size);
+    }
+
     /// <summary>
     /// Grows an icon mostly upwards and slightly downwards, so that it covers the native icon and
     /// still fits inside the bar at the largest scale instead of spilling over the apps above it.
