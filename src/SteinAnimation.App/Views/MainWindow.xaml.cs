@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         Background = ThemeManager.SupportsMica ? Brushes.Transparent : (Brush)FindResource("WindowBackgroundBrush");
         DashboardPreview.IsDark = _themes.IsDark;
         CustomizePreview.IsDark = _themes.IsDark;
+        MagnificationPreview.IsDark = _themes.IsDark;
         _themes.ApplyToWindow(this);
     }
 

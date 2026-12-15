@@ -5,7 +5,7 @@ using SteinAnimation.Platform.OsServices;
 
 namespace SteinAnimation.App.Services;
 
-/// <summary>Composition root: owns settings, the engine and start-up registration.</summary>
+/// <summary>Composition root: owns settings, both effect engines and start-up registration.</summary>
 public sealed class AppController : IDisposable
 {
     private readonly SettingsStore _store;
@@ -24,6 +24,7 @@ public sealed class AppController : IDisposable
         }
 
         Engine = new GenieEngine(log, new RecoveryStore(RecoveryStore.DefaultPath));
+        Dock = new DockMagnifier(log);
     }
 
     public event EventHandler? SettingsChanged;
@@ -31,6 +32,8 @@ public sealed class AppController : IDisposable
     public FileLog Log { get; }
 
     public GenieEngine Engine { get; }
+
+    public DockMagnifier Dock { get; }
 
     public GenieSettings Settings { get; private set; }
 
@@ -50,6 +53,8 @@ public sealed class AppController : IDisposable
             StartError = ex.InnerException?.Message ?? ex.Message;
             Log.Write(LogLevel.Error, $"Engine start failed: {ex}");
         }
+
+        Dock.Start(Settings);
     }
 
     /// <summary>Validates, applies to the engine and persists new settings.</summary>
@@ -63,6 +68,7 @@ public sealed class AppController : IDisposable
 
         Settings = valid;
         Engine.ApplySettings(valid);
+        Dock.ApplySettings(valid);
         try
         {
             _store.Save(valid);
@@ -84,6 +90,14 @@ public sealed class AppController : IDisposable
         }
     }
 
+    public void SetDockEnabled(bool enabled)
+    {
+        var s = Settings.Clone();
+        s.Dock.Enabled = enabled;
+        Apply(s);
+    }
+
+    /// <summary>Pauses or resumes the genie effect only.</summary>
     public void SetPaused(bool paused)
     {
         var s = Settings.Clone();
@@ -112,5 +126,9 @@ public sealed class AppController : IDisposable
         }
     }
 
-    public void Dispose() => Engine.Dispose();
+    public void Dispose()
+    {
+        Dock.Dispose();
+        Engine.Dispose();
+    }
 }

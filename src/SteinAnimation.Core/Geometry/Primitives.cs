@@ -3,6 +3,9 @@ namespace SteinAnimation.Core.Geometry;
 /// <summary>A point with double precision, in physical screen pixels unless stated otherwise.</summary>
 public readonly record struct PointD(double X, double Y);
 
+/// <summary>A point in whole physical pixels.</summary>
+public readonly record struct PointI(int X, int Y);
+
 /// <summary>An axis-aligned rectangle with double precision. Right/Bottom are exclusive edges.</summary>
 public readonly record struct RectD(double Left, double Top, double Right, double Bottom)
 {

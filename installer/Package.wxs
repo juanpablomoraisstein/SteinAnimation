@@ -7,7 +7,7 @@
            Scope="perUser"
            Compressed="yes"
            Language="1046">
-    <SummaryInformation Description="Efeito Genie para minimizar e restaurar janelas no Windows 11" />
+    <SummaryInformation Description="Efeito Genie e Dock Magnification para o Windows 11" />
 
     <!-- Same UpgradeCode as "Genie Windows" 1.0.0 (former name), so this package replaces it. -->
     <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova do Stein Animation já está instalada." />
@@ -26,7 +26,7 @@
       <Component Id="StartMenuShortcut" Guid="5D0B9E64-2C1F-4A37-8F5E-B19C7A60D3E2">
         <Shortcut Id="SteinShortcut"
                   Name="Stein Animation"
-                  Description="Efeito Genie para janelas"
+                  Description="Efeito Genie e Dock Magnification"
                   Target="[INSTALLFOLDER]SteinAnimation.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="SteinIcon" />

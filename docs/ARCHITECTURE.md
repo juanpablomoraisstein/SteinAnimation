@@ -9,9 +9,9 @@ SteinAnimation.App (WPF, bandeja, UI)          ─┐
 
 | Projeto | Responsabilidade |
 |---|---|
-| `Core` | Geometria (`GenieMesh`, `DockSpace`), easing e linha do tempo, layout de telas e resolução do destino, configurações (modelo, validação, persistência atômica), política de janelas |
+| `Core` | Geometria (`GenieMesh`, `DockSpace`), onda do Dock (`DockWave`), easing e linha do tempo, layout de telas e resolução do destino, configurações (modelo, validação, persistência atômica), política de janelas |
 | `Platform` | P/Invoke, inspeção de janelas, monitores/barras de tarefas, janela sobreposta, faixas de miniatura DWM, ocultação de janela, ganchos WinEvent, `SPI_SETANIMATION`, registro de inicialização, medição de recursos |
-| `Engine` | Orquestra tudo numa thread dedicada: eventos → política → animação → quadros sincronizados com `DwmFlush`; recuperação após falha |
+| `Engine` | `DockMagnifier` (barra de tarefas) e `GenieEngine` (janelas), cada um em sua thread. O segundo orquestra: eventos → política → animação → quadros sincronizados com `DwmFlush`; recuperação após falha |
 | `App` | Composição, UI MVVM, tema/Mica, bandeja, instância única, log local |
 
 ## Fluxo de minimizar
@@ -51,6 +51,24 @@ quantidade. As divisões caem em pixels inteiros, então as linhas do conteúdo 
 reamostradas. A quantidade vem de `GenieSettings.EffectQuality` (48 a 240 faixas em janelas grandes,
 96 no padrão de 50%). Com `SmoothEdges`, uma segunda camada a 50% de opacidade preenche o vão entre
 faixas vizinhas.
+
+## Dock Magnification
+
+`DockMagnifier` roda numa thread própria, sem depender do `GenieEngine`; os dois só compartilham as
+configurações e as peças de `Platform` (`OverlayWindow`, `ThumbnailStrips`).
+
+1. Ocioso: lê a posição do cursor a cada 50 ms e nada mais. Desligado: a thread dorme.
+2. `TaskbarIcons.TaskbarAt` (`WindowFromPoint`) diz se há uma barra visível sob o cursor; uma barra
+   coberta por tela cheia não conta.
+3. `TaskbarIcons.Locate` lê os retângulos dos botões por UI Automation, sempre em segundo plano e com
+   cache, porque leva dezenas de milissegundos.
+4. `DockWave` (puro, em `Core`) calcula a escala de cada ícone pela distância ao cursor: mistura de
+   queda linear e cosseno conforme a suavidade, com raio medido em ícones. `Approach` aproxima a escala
+   atual da desejada de forma exponencial, igual em qualquer taxa de quadros.
+5. `DockBar` mantém uma sobreposição por barra e uma miniatura DWM por ícone. O recorte contém só o
+   ícone (sem o indicador de aplicativo aberto) e cresce a partir da própria base, cobrindo o original.
+   As medidas saem da altura do botão, então seguem o DPI de cada monitor.
+6. Quando o cursor sai, as escalas voltam a 1 e tudo é liberado.
 
 ## Segurança e robustez
 

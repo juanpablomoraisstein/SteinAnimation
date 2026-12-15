@@ -35,7 +35,7 @@ public sealed class GenieSettings
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-    /// <summary>Master switch for the animations (the "Pause" command clears it).</summary>
+    /// <summary>Switch for the genie effect (the "Pause" command clears it). Does not affect <see cref="Dock"/>.</summary>
     public bool Enabled { get; set; } = true;
 
     public bool AnimateMinimize { get; set; } = true;
@@ -58,6 +58,9 @@ public sealed class GenieSettings
 
     /// <summary>Anti-alias the curved edges. Doubles the number of DWM thumbnails, so it is off by default.</summary>
     public bool SmoothEdges { get; set; }
+
+    /// <summary>Dock Magnification: a separate effect with its own switch.</summary>
+    public DockSettings Dock { get; set; } = new();
 
     public bool StartMinimized { get; set; } = true;
     public ThemePreference Theme { get; set; } = ThemePreference.System;
@@ -112,6 +115,7 @@ public sealed class GenieSettings
         TargetMode = TargetMode,
         EffectQuality = EffectQuality,
         SmoothEdges = SmoothEdges,
+        Dock = Dock?.Clone()!,
         StartMinimized = StartMinimized,
         Theme = Theme,
         RespectSystemReducedMotion = RespectSystemReducedMotion,

@@ -138,6 +138,33 @@ public class SettingsValidatorTests
         Assert.Equal(expected, SettingsValidator.Normalize(new GenieSettings { EffectQuality = value }).Settings.EffectQuality);
 
     [Fact]
+    public void Dock_InvalidValuesAreClampedAndMissingSectionGetsDefaults()
+    {
+        var bad = new GenieSettings { Dock = new DockSettings { Intensity = 9, Radius = -1, Speed = double.NaN, Smoothness = 2 } };
+        var dock = SettingsValidator.Normalize(bad).Settings.Dock;
+        Assert.Equal(1, dock.Intensity);
+        Assert.Equal(DockSettings.MinRadius, dock.Radius);
+        Assert.Equal(new DockSettings().Speed, dock.Speed);
+        Assert.Equal(1, dock.Smoothness);
+        Assert.NotNull(SettingsValidator.Normalize(new GenieSettings { Dock = null! }).Settings.Dock);
+    }
+
+    [Fact]
+    public void DockAndGenie_HaveIndependentSwitches()
+    {
+        var s = new GenieSettings { Enabled = false };
+        s.Dock.Intensity = 0.4;
+        var copy = SettingsValidator.Normalize(s).Settings;
+        Assert.False(copy.Enabled);
+        Assert.True(copy.Dock.Enabled);
+
+        copy.Dock.Enabled = false;
+        copy.Enabled = true;
+        Assert.True(s.Dock.Enabled); // the clone does not share the section
+        Assert.Equal(0.4, copy.Dock.Intensity);
+    }
+
+    [Fact]
     public void Clone_KeepsQualityOptions()
     {
         var copy = new GenieSettings { EffectQuality = 33, SmoothEdges = false }.Clone();
@@ -151,6 +178,24 @@ public sealed class SettingsStoreTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "SteinAnimationTests", Guid.NewGuid().ToString("N"));
 
     private string FilePath => Path.Combine(_dir, "settings.json");
+
+    [Fact]
+    public void DockSettings_RoundTripAndOldFilesWithoutThemStillLoad()
+    {
+        var store = new SettingsStore(FilePath);
+        var s = new GenieSettings();
+        s.Dock.Enabled = false;
+        s.Dock.Radius = 3.5;
+        store.Save(s);
+        var loaded = store.Load().Settings;
+        Assert.False(loaded.Dock.Enabled);
+        Assert.Equal(3.5, loaded.Dock.Radius);
+
+        File.WriteAllText(FilePath, """{ "DurationMs": 700 }""");
+        var old = store.Load().Settings;
+        Assert.Equal(700, old.DurationMs);
+        Assert.True(old.Dock.Enabled);
+    }
 
     [Fact]
     public void ImportLegacy_CopiesOldSettingsOnceAndIgnoresTheOldQualityField()

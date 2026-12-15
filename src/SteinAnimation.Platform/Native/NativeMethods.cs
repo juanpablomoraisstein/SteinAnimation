@@ -47,6 +47,7 @@ internal static class NativeMethods
 
     public const uint GW_OWNER = 4;
     public const uint GA_ROOT = 2;
+    public const int VK_LBUTTON = 1;
     public const uint WPF_RESTORETOMAXIMIZED = 0x0002;
     public const uint MONITOR_DEFAULTTONEAREST = 2;
     public const uint MONITORINFOF_PRIMARY = 1;
@@ -188,6 +189,12 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr WindowFromPoint(POINT point);
+
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int vKey);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

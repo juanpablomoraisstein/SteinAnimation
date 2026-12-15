@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Builds the release deliverables: a self-contained publish folder, a portable .zip and a per-user MSI.
+    Builds the release deliverables: a self-contained publish folder, a portable .zip, a per-user MSI
+    and the single-file installer (SteinAnimation-Setup.exe).
 
 .EXAMPLE
     .\build-release.ps1                       # win-x64
@@ -14,7 +15,7 @@
 param(
     [ValidateSet('win-x64', 'win-arm64')]
     [string]$Runtime = 'win-x64',
-    [string]$Version = '1.1.0',
+    [string]$Version = '1.2.0',
     [string]$OutputRoot = (Join-Path $env:TEMP 'stein-release'),
     [switch]$SkipMsi
 )
@@ -48,11 +49,22 @@ if (-not $SkipMsi) {
         "-p:IntermediateOutputPath=$wixObj" "-p:OutputPath=$wixBin" "-p:BaseIntermediateOutputPath=$(Join-Path $OutputRoot 'wix\restore\')"
     if ($LASTEXITCODE -ne 0) { throw "MSI build failed ($LASTEXITCODE)" }
     Get-ChildItem $wixBin -Filter *.msi | Copy-Item -Destination $dist -Force
+
+    Write-Host "==> Building setup ($platform)"
+    $msi = Join-Path $dist "SteinAnimation-$Version-$platform.msi"
+    $setupBin = Join-Path $OutputRoot "wix-setup\bin\$platform\"
+    & dotnet build (Join-Path $repo 'installer\setup\SteinAnimation.Setup.wixproj') -c Release `
+        "-p:Platform=$platform" "-p:ProductVersion=$Version" "-p:MsiPath=$msi" `
+        "-p:IntermediateOutputPath=$(Join-Path $OutputRoot "wix-setup\obj\$platform\")" "-p:OutputPath=$setupBin" `
+        "-p:BaseIntermediateOutputPath=$(Join-Path $OutputRoot 'wix-setup\restore\')"
+    if ($LASTEXITCODE -ne 0) { throw "Setup build failed ($LASTEXITCODE)" }
+    Get-ChildItem $setupBin -Filter *.exe | Copy-Item -Destination $dist -Force
 }
 
 Write-Host "==> SHA-256"
+$setupName = if ($platform -eq 'x64') { 'SteinAnimation-Setup.exe' } else { "SteinAnimation-Setup-$platform.exe" }
 $files = @(Get-ChildItem $dist -File | Where-Object {
-    $_.Name -notlike 'SHA256SUMS*' -and ($_.Name -like "*$Version-$platform.msi" -or $_.Name -like "*$Version-$Runtime-*")
+    $_.Name -notlike 'SHA256SUMS*' -and ($_.Name -like "*$Version-$platform.msi" -or $_.Name -like "*$Version-$Runtime-*" -or $_.Name -eq $setupName)
 })
 $lines = foreach ($file in $files) {
     $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()

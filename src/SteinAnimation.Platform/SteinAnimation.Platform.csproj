@@ -6,6 +6,8 @@
     <NoWarn>$(NoWarn);SYSLIB1054;CA5392;CA1060</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- UI Automation client (public accessibility API): locates the taskbar icons. -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <ProjectReference Include="..\SteinAnimation.Core\SteinAnimation.Core.csproj" />
     <InternalsVisibleTo Include="SteinAnimation.Platform.Tests" />
     <InternalsVisibleTo Include="SteinAnimation.Engine" />

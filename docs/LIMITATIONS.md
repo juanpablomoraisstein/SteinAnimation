@@ -41,9 +41,9 @@ Em máquinas lentas pode aparecer **um quadro** da janela real antes de ser ocul
 
 ## 3. Posição exata do ícone na barra de tarefas
 
-O Windows não fornece, por API pública, a posição do botão de cada janela na barra de tarefas do
-Windows 11 (a antiga `ITaskbarList`/UI Automation não é confiável na barra XAML atual). O destino
-é, portanto, aproximado: **automático** (cursor sobre a barra → posição do cursor; caso contrário,
+A posição dos ícones pode ser lida por UI Automation (o Dock Magnification faz isso), mas o Windows
+não informa por API pública **qual janela pertence a qual botão**, sobretudo com janelas agrupadas. O
+destino do efeito Genie é, portanto, aproximado: **automático** (cursor sobre a barra → posição do cursor; caso contrário,
 centro ou início da barra do monitor da janela, conforme o alinhamento configurado no Windows),
 **centro**, **início** ou **cursor do mouse**. Isso é configurável globalmente e por monitor.
 
@@ -74,7 +74,25 @@ Números de uma única máquina (Radeon RX 7600). Janelas menores custam menos. 
 resolve: o DWM ignora a região ao desenhar miniaturas. Bordas com antisserrilhado verdadeiro
 exigiriam capturar a janela e desenhar a malha em Direct3D.
 
-## 7. Outros
+## 7. Dock Magnification
+
+O Windows não permite redimensionar os ícones nativos da barra por API pública; fazer isso exigiria
+injetar código no Explorer, o que este projeto não faz. Por isso:
+
+- o que cresce são **cópias ao vivo** dos ícones, desenhadas por cima da barra. Os ícones nativos
+  continuam no lugar, por baixo, e recebem os cliques normalmente;
+- os ícones **não se afastam** para abrir espaço, como no macOS: crescem no próprio lugar. O limite é
+  1,8×, o máximo sem um ícone invadir o vizinho;
+- a barra não muda de altura: o ícone ampliado passa um pouco da borda superior;
+- ao segurar o botão do mouse (arrastar ícones), a ampliação recua para não atrapalhar;
+- só ícones simples são ampliados: botões com rótulo, caixa de pesquisa larga, relógio e bandeja do
+  sistema ficam como estão. Barras verticais de ferramentas de terceiros também;
+- a posição dos ícones é relida a cada 0,6 s enquanto o cursor está na barra. Ao abrir ou fechar um
+  aplicativo com o mouse ali, a ampliação pode levar esse tempo para acertar a posição;
+- depende da estrutura interna da barra do Windows 11 (nomes de classe expostos na acessibilidade). Se
+  uma atualização do Windows mudá-la, o efeito simplesmente deixa de aparecer; a barra não é afetada.
+
+## 8. Outros
 
 - Feito para o Windows 11; testado no Windows 11 Pro build 26200 (x64, dois monitores, um em
   retrato). O manifesto declara Windows 10, mas o Windows 10 não foi testado. Mica só no

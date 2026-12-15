@@ -45,6 +45,9 @@ public sealed class OverlayWindow : IDisposable
 
     public bool IsShown { get; private set; }
 
+    /// <summary>Sets the bounds used to lay out the first frame, before the window is shown.</summary>
+    public void Prepare(RectI bounds) => Bounds = bounds;
+
     public void Show(RectI bounds)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

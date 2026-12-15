@@ -1,6 +1,6 @@
 # Stein Animation
 
-> Até a versão 1.0.0 o projeto se chamava **Genie Windows**. O instalador 1.1.0 substitui a versão
+> Até a versão 1.0.0 o projeto se chamava **Genie Windows**. O instalador atual substitui a versão
 > antiga e importa as configurações na primeira execução.
 
 Efeito **Genie** (estilo macOS) para minimizar e restaurar janelas reais no **Windows 11**.
@@ -8,10 +8,14 @@ A janela é deformada em uma malha que "escorre" até a barra de tarefas ao mini
 emerge dela ao restaurar — seguindo a posição da barra (inferior, superior, esquerda, direita),
 múltiplos monitores e DPI por monitor.
 
+**Dock Magnification**: ao passar o mouse pela barra de tarefas, o ícone sob o cursor cresce e os
+vizinhos acompanham em onda, como no Dock do macOS. É uma opção separada: use só o Genie, só o Dock
+ou os dois.
+
 - Aplicativo de bandeja leve (WPF, .NET 9), **sem administrador, sem serviço, sem injeção de DLL,
   sem rede, sem telemetria**.
 - Renderização na GPU pelo próprio DWM (miniaturas DWM desenhadas em faixas).
-- Instalador MSI por usuário com desinstalador, atalho no Menu Iniciar e ícone.
+- Instalador `SteinAnimation-Setup.exe` (ou MSI) por usuário com desinstalador, atalho no Menu Iniciar e ícone.
 
 > **Leia [docs/LIMITATIONS.md](docs/LIMITATIONS.md).** O Windows não oferece uma API para
 > substituir a animação de minimizar do DWM. O Stein Animation usa uma técnica documentada e
@@ -22,6 +26,7 @@ múltiplos monitores e DPI por monitor.
 | Área | O que existe |
 |---|---|
 | Efeito | Minimizar e restaurar com malha Genie; reversão no meio da animação; até 8 animações simultâneas |
+| Dock Magnification | Liga/desliga próprio, intensidade (até 1,8×), raio de influência, velocidade, suavidade da onda; todos os monitores com barra; cliques, menus e indicadores continuam sendo os nativos |
 | Personalização | Duração, velocidade, intensidade, curvatura, 9 curvas de easing, esmaecimento, qualidade do efeito (0–100%), suavização de bordas opcional, ponto de destino (automático, centro/início da barra, cursor) |
 | Monitores | Ativar/desativar e ponto de destino por monitor; barra em qualquer borda; DPI por monitor (Per-Monitor V2) |
 | Sistema | Iniciar com o Windows (chave Run do usuário, visível no Gerenciador de Tarefas), iniciar na bandeja, pausar, restaurar padrões, exclusão por processo, respeitar "efeitos de animação" do Windows (opcional) |
@@ -41,12 +46,16 @@ múltiplos monitores e DPI por monitor.
 4. A geometria da malha é calculada no espaço da barra de tarefas, então a mesma matemática serve
    para as quatro bordas.
 
+O Dock Magnification não altera a barra de tarefas: lê a posição dos ícones pela API pública de
+acessibilidade (UI Automation) e desenha cópias ampliadas (miniaturas DWM da própria barra) por cima,
+numa sobreposição que não recebe cliques.
+
 Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Instalação
 
-Baixe `SteinAnimation-<versão>-x64.msi` (ou `arm64`) nas *Releases* e execute — não pede
-administrador. Instala em `%LOCALAPPDATA%\Programs\SteinAnimation`. Há também um `.zip` portátil.
+Baixe `SteinAnimation-Setup.exe` (em ARM64, `SteinAnimation-Setup-arm64.exe`) nas *Releases* e
+execute — não pede administrador. Instala em `%LOCALAPPDATA%\Programs\SteinAnimation`. Há também o MSI e um `.zip` portátil.
 Veja [docs/INSTALL.md](docs/INSTALL.md).
 
 Linha de comando: `SteinAnimation.exe --tray` (inicia na bandeja), `--exit` (encerra a instância em
@@ -56,9 +65,10 @@ execução de forma limpa).
 
 | Métrica | Resultado |
 |---|---|
-| Ocioso na bandeja | 16 MB privados (working set 67 MB), CPU 0,000% em 20 s |
+| Ocioso na bandeja (os dois efeitos ligados) | 16,6 MB privados (working set 69 MB), ~0,2% de um núcleo em 20 s |
+| Dock Magnification em movimento | 119 quadros/s, ~2,3% de um núcleo |
 | Janela de configurações aberta | ~48 MB privados |
-| Depois de fechar a janela | ~49 MB privados, CPU 0% |
+| Depois de fechar a janela | ~49 MB privados, CPU ~0% |
 | Cálculo da malha (160 faixas) | ~25 µs por quadro |
 | Atualização das miniaturas (qualidade padrão / máxima) | ~2,1 ms / ~5,2 ms por quadro |
 | Vazamentos em 20 ciclos | objetos USER 15→15, GDI 3→3, handles 396→396 |
@@ -72,7 +82,7 @@ Requer .NET SDK 9.0.3xx.
 ```powershell
 dotnet build SteinAnimation.sln -c Release
 dotnet test SteinAnimation.sln -c Release
-.\build-release.ps1 -Runtime win-x64     # zip portátil + MSI
+.\build-release.ps1 -Runtime win-x64     # Setup.exe + MSI + zip portátil
 ```
 
 Veja [docs/BUILDING.md](docs/BUILDING.md).

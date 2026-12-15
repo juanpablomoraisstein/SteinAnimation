@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- Wraps an already built MSI: pass -p:MsiPath=<full path>. See build-release.ps1. -->
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.2.0</ProductVersion>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <OutputName>SteinAnimation-Setup</OutputName>
+    <OutputName Condition="'$(Platform)' != 'x64'">SteinAnimation-Setup-$(Platform)</OutputName>
+    <DefineConstants>ProductVersion=$(ProductVersion);MsiPath=$(MsiPath)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.BootstrapperApplications.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

@@ -350,7 +350,8 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Background="{DynamicResource SidebarBrush}" IsItemsHost="True" Margin="0,8,0,0"/>
-                        <ContentPresenter Grid.Column="1" ContentSource="SelectedContent"/>
+                        <!-- This exact name exposes the page content to screen readers. -->
+                        <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" ContentSource="SelectedContent"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

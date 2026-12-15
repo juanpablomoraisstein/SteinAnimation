@@ -31,7 +31,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="28,12,28,28" MaxWidth="900">
                         <TextBlock Text="Painel" Style="{StaticResource PageTitle}"/>
-                        <TextBlock Text="Animações no estilo Stein Animation ao minimizar e restaurar janelas." Style="{StaticResource PageSubtitle}"/>
+                        <TextBlock Text="Efeitos no estilo do macOS para as janelas e a barra de tarefas." Style="{StaticResource PageSubtitle}"/>
 
                         <Border Style="{StaticResource Card}">
                             <Grid>
@@ -42,12 +42,23 @@
                                 </Grid.ColumnDefinitions>
                                 <Ellipse Style="{StaticResource StatusDot}" VerticalAlignment="Top" Margin="0,7,14,0"/>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding StatusText, StringFormat='Efeito Genie · {0}'}" FontSize="18" FontWeight="SemiBold"/>
                                     <TextBlock Text="{Binding StatusDetail}" Style="{StaticResource Caption}" Margin="0,4,24,0"/>
                                 </StackPanel>
                                 <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AnimationsEnabled}"
-                                          VerticalAlignment="Center" AutomationProperties.Name="Ativar animações"/>
+                                          VerticalAlignment="Center" AutomationProperties.Name="Ativar efeito Genie"/>
                             </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DockEnabled}"
+                                          VerticalAlignment="Center" AutomationProperties.Name="Ativar Dock Magnification"/>
+                                <StackPanel>
+                                    <TextBlock Text="Dock Magnification" FontSize="18" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding DockStatusText}" Style="{StaticResource Caption}" Margin="0,4,24,0"/>
+                                </StackPanel>
+                            </DockPanel>
                         </Border>
 
                         <Grid>
@@ -199,6 +210,71 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+            </TabItem>
+
+            <!-- ========== DOCK MAGNIFICATION ========== -->
+            <TabItem Header="Dock Magnification" Tag="&#xE8A3;" Style="{StaticResource NavTabItem}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="28,12,28,28" MaxWidth="900">
+                        <TextBlock Text="Dock Magnification" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="Os ícones da barra de tarefas crescem sob o cursor, em onda. Independente do efeito Genie." Style="{StaticResource PageSubtitle}"/>
+
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DockEnabled}"
+                                          VerticalAlignment="Center" AutomationProperties.Name="Ativar Dock Magnification"/>
+                                <StackPanel>
+                                    <TextBlock Text="Ampliar ícones da barra de tarefas" Style="{StaticResource SectionTitle}" Margin="0"/>
+                                    <TextBlock Text="{Binding DockStatusText}" Style="{StaticResource Caption}" Margin="0,4,24,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DockIntensityText}" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="Intensidade da ampliação" Style="{StaticResource Label}"/>
+                                    </DockPanel>
+                                    <Slider Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.1" Value="{Binding DockIntensity}" Margin="0,4,0,4" AutomationProperties.Name="Intensidade da ampliação"/>
+                                    <TextBlock Text="Tamanho do ícone que está sob o cursor." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                    <DockPanel Margin="0,16,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DockRadiusText}" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="Raio de influência" Style="{StaticResource Label}"/>
+                                    </DockPanel>
+                                    <Slider Minimum="0.5" Maximum="5" SmallChange="0.5" LargeChange="1" Value="{Binding DockRadius}" Margin="0,4,0,4" AutomationProperties.Name="Raio de influência"/>
+                                    <TextBlock Text="Quantos ícones vizinhos também crescem." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                    <DockPanel Margin="0,16,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DockSpeedText}" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="Velocidade da animação" Style="{StaticResource Label}"/>
+                                    </DockPanel>
+                                    <Slider Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.1" Value="{Binding DockSpeed}" Margin="0,4,0,4" AutomationProperties.Name="Velocidade da animação"/>
+                                    <TextBlock Text="Rapidez com que os ícones acompanham o cursor." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                    <DockPanel Margin="0,16,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DockSmoothnessText}" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="Suavidade da onda" Style="{StaticResource Label}"/>
+                                    </DockPanel>
+                                    <Slider Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.1" Value="{Binding DockSmoothness}" Margin="0,4,0,4" AutomationProperties.Name="Suavidade da onda"/>
+                                    <TextBlock Text="Baixa: queda reta entre os ícones. Alta: onda arredondada." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                                <StackPanel>
+                                    <TextBlock Text="Experimente aqui" Style="{StaticResource SectionTitle}"/>
+                                    <c:DockPreview x:Name="MagnificationPreview" Height="150" Settings="{Binding DockPreviewSettings}"/>
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                               Text="Passe o mouse sobre os ícones. As mudanças também valem na hora para a barra de tarefas real."/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
 
             <!-- ========== MONITORES ========== -->

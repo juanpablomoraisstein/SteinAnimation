@@ -33,6 +33,12 @@ public static class SettingsValidator
         s.EffectQuality = ClampInt(s.EffectQuality, 0, 100, nameof(s.EffectQuality), issues);
         s.Theme = ValidEnum(s.Theme, d.Theme, nameof(s.Theme), issues);
 
+        s.Dock ??= new DockSettings();
+        s.Dock.Intensity = ClampDouble(s.Dock.Intensity, 0, 1, d.Dock.Intensity, "Dock.Intensity", issues);
+        s.Dock.Radius = ClampDouble(s.Dock.Radius, DockSettings.MinRadius, DockSettings.MaxRadius, d.Dock.Radius, "Dock.Radius", issues);
+        s.Dock.Speed = ClampDouble(s.Dock.Speed, 0, 1, d.Dock.Speed, "Dock.Speed", issues);
+        s.Dock.Smoothness = ClampDouble(s.Dock.Smoothness, 0, 1, d.Dock.Smoothness, "Dock.Smoothness", issues);
+
         var names = new List<string>();
         foreach (var raw in s.ExcludedProcesses ?? [])
         {

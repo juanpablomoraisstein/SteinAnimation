@@ -1,0 +1,22 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <!-- Single-file setup (SteinAnimation-Setup.exe) around the per-user MSI. No administrator rights. -->
+  <Bundle Name="Stein Animation"
+          Manufacturer="Stein Animation contributors"
+          Version="$(var.ProductVersion)"
+          UpgradeCode="B0E7C2A4-6D51-4F0B-9A3C-71D8E5F2C640"
+          IconSourceFile="..\..\assets\SteinAnimation.ico"
+          DisableModify="yes">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+        Theme="rtfLicense"
+        LicenseFile="..\License.rtf"
+        LocalizationFile="Setup.wxl"
+        SuppressOptionsUI="yes"
+        LaunchTarget="[LocalAppDataFolder]Programs\SteinAnimation\SteinAnimation.exe" />
+    </BootstrapperApplication>
+    <Chain>
+      <MsiPackage Id="SteinAnimationMsi" SourceFile="$(var.MsiPath)" />
+    </Chain>
+  </Bundle>
+</Wix>

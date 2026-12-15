@@ -19,7 +19,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly AppController _controller;
     private readonly ThemeManager _themes;
     private readonly ResourceUsage _usage = new();
+    private static readonly string[] DockProperties =
+    [
+        nameof(DockEnabled), nameof(DockIntensity), nameof(DockRadius), nameof(DockSpeed), nameof(DockSmoothness),
+        nameof(DockIntensityText), nameof(DockRadiusText), nameof(DockSpeedText), nameof(DockSmoothnessText),
+        nameof(DockPreviewSettings), nameof(DockStatusText),
+    ];
+
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _dockTimer;
+    private DockSettings _dock = new();
     private bool _loading;
 
     // Draft (previewed before applying).
@@ -63,6 +72,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += (_, _) => RefreshUsage();
+        _dockTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+        _dockTimer.Tick += (_, _) => CommitDock();
+        _dock = controller.Settings.Dock.Clone();
 
         controller.Engine.StatusChanged += OnEngineStatusChanged;
         controller.SettingsChanged += OnSettingsChanged;
@@ -158,6 +170,38 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Settings as currently edited (not yet applied); drives the live preview.</summary>
     public GenieSettings DraftSettings { get => _draft; private set => Set(ref _draft, value); }
 
+    // ---- Dock Magnification (applied as you change it; independent from the genie draft) ----
+    public bool DockEnabled
+    {
+        get => _dock.Enabled;
+        set
+        {
+            if (value != _dock.Enabled)
+            {
+                SetDock(d => d.Enabled = value);
+                CommitDock();
+            }
+        }
+    }
+
+    public double DockIntensity { get => _dock.Intensity; set => SetDock(d => d.Intensity = Math.Round(Math.Clamp(value, 0, 1), 2)); }
+    public double DockRadius { get => _dock.Radius; set => SetDock(d => d.Radius = Math.Round(Math.Clamp(value, DockSettings.MinRadius, DockSettings.MaxRadius) * 2) / 2); }
+    public double DockSpeed { get => _dock.Speed; set => SetDock(d => d.Speed = Math.Round(Math.Clamp(value, 0, 1), 2)); }
+    public double DockSmoothness { get => _dock.Smoothness; set => SetDock(d => d.Smoothness = Math.Round(Math.Clamp(value, 0, 1), 2)); }
+
+    public string DockIntensityText => string.Format(Pt, "até {0:0.00}×", _dock.Shape.MaxScale);
+    public string DockRadiusText => string.Format(Pt, _dock.Radius == 1 ? "{0:0.#} ícone de cada lado" : "{0:0.#} ícones de cada lado", _dock.Radius);
+    public string DockSpeedText => string.Format(Pt, "{0:0}%", _dock.Speed * 100);
+    public string DockSmoothnessText => string.Format(Pt, "{0:0}%", _dock.Smoothness * 100);
+
+    public DockSettings DockPreviewSettings => _dock.Clone();
+
+    public string DockStatusText => !_dock.Enabled
+        ? "Desligado. A barra de tarefas se comporta como sempre."
+        : RespectReducedMotion && !SystemAnimation.AreClientAnimationsEnabled()
+            ? "Pausado: os efeitos de animação do Windows estão desligados."
+            : "Ativo. Passe o mouse sobre os ícones da barra de tarefas.";
+
     // ---- Immediate settings ----
     public bool AnimationsEnabled
     {
@@ -228,13 +272,53 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _timer.Start();
     }
 
-    public void Deactivate() => _timer.Stop();
+    public void Deactivate()
+    {
+        _timer.Stop();
+        FlushDock();
+    }
 
     public void Dispose()
     {
-        _timer.Stop();
+        Deactivate();
         _controller.Engine.StatusChanged -= OnEngineStatusChanged;
         _controller.SettingsChanged -= OnSettingsChanged;
+    }
+
+    private void SetDock(Action<DockSettings> change)
+    {
+        var updated = _dock.Clone();
+        change(updated);
+        _dock = updated;
+        NotifyDock();
+
+        // Restarted on every change, so dragging a slider does not write the file at each step.
+        _dockTimer.Stop();
+        _dockTimer.Start();
+    }
+
+    private void CommitDock()
+    {
+        _dockTimer.Stop();
+        var s = _controller.Settings.Clone();
+        s.Dock = _dock.Clone();
+        _controller.Apply(s);
+    }
+
+    private void FlushDock()
+    {
+        if (_dockTimer.IsEnabled)
+        {
+            CommitDock();
+        }
+    }
+
+    private void NotifyDock()
+    {
+        foreach (var name in DockProperties)
+        {
+            OnPropertyChanged(name);
+        }
     }
 
     private void SetDraft<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
@@ -294,6 +378,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void Apply()
     {
+        // The draft may predate changes that are saved immediately (theme, exclusions, dock...).
+        FlushDock();
+        RebuildDraft();
         _controller.Apply(DraftSettings);
         IsDirty = false;
     }
@@ -308,6 +395,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        _dockTimer.Stop();
         _controller.Apply(new GenieSettings());
         _themes.Apply(ThemePreference.System);
         LoadFromSettings();
@@ -400,6 +488,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(AnimationsEnabled));
         OnPropertyChanged(nameof(StartWithWindows));
+        if (!_dockTimer.IsEnabled)
+        {
+            _dock = _controller.Settings.Dock.Clone();
+        }
+
+        NotifyDock();
         RefreshStatus();
     }
 

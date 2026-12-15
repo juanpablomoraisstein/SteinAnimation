@@ -12,6 +12,7 @@ public sealed class TrayIcon : IDisposable
     private readonly AppController _controller;
     private readonly Forms.NotifyIcon _icon;
     private readonly Forms.ToolStripMenuItem _pauseItem;
+    private readonly Forms.ToolStripMenuItem _dockItem;
     private readonly Forms.ToolStripMenuItem _startupItem;
     private readonly Icon _appIcon;
 
@@ -23,8 +24,10 @@ public sealed class TrayIcon : IDisposable
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Abrir Stein Animation", null, (_, _) => openWindow());
         menu.Items.Add(new Forms.ToolStripSeparator());
-        _pauseItem = new Forms.ToolStripMenuItem("Pausar animações", null, (_, _) => controller.SetPaused(controller.Settings.Enabled));
+        _pauseItem = new Forms.ToolStripMenuItem("Pausar efeito Genie", null, (_, _) => controller.SetPaused(controller.Settings.Enabled));
         menu.Items.Add(_pauseItem);
+        _dockItem = new Forms.ToolStripMenuItem("Dock Magnification", null, (_, _) => controller.SetDockEnabled(!controller.Settings.Dock.Enabled));
+        menu.Items.Add(_dockItem);
         _startupItem = new Forms.ToolStripMenuItem("Iniciar com o Windows", null, (_, _) => controller.SetStartWithWindows(!controller.IsStartWithWindowsEnabled));
         menu.Items.Add(_startupItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -63,7 +66,8 @@ public sealed class TrayIcon : IDisposable
     private void Refresh()
     {
         var paused = !_controller.Settings.Enabled;
-        _pauseItem.Text = paused ? "Retomar animações" : "Pausar animações";
+        _pauseItem.Text = paused ? "Retomar efeito Genie" : "Pausar efeito Genie";
+        _dockItem.Checked = _controller.Settings.Dock.Enabled;
         _startupItem.Checked = _controller.IsStartWithWindowsEnabled;
         var status = _controller.Engine.Status switch
         {
@@ -73,7 +77,7 @@ public sealed class TrayIcon : IDisposable
             EngineStatus.Faulted => "erro",
             _ => "parado",
         };
-        var text = $"Stein Animation — {status}";
+        var text = $"Stein Animation — Dock {(_controller.Settings.Dock.Enabled ? "ativo" : "desligado")} · Genie {status}";
         _icon.Text = text.Length > 63 ? text[..63] : text;
     }
 

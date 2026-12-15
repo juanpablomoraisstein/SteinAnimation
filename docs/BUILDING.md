@@ -11,12 +11,13 @@
 ```powershell
 dotnet build SteinAnimation.sln -c Release
 dotnet test  SteinAnimation.sln -c Release
-.\build-release.ps1 -Runtime win-x64      # publish + zip + MSI em %TEMP%\stein-release\dist
+.\build-release.ps1 -Runtime win-x64      # publish + zip + MSI + Setup.exe em %TEMP%\stein-release\dist
 .\build-release.ps1 -Runtime win-arm64
 ```
 
 `build-release.ps1` publica de forma *self-contained* com ReadyToRun e chama
-`installer\SteinAnimation.Installer.wixproj` (WiX v5, `HarvestDirectory` da pasta publicada).
+`installer\SteinAnimation.Installer.wixproj` (WiX v5, `HarvestDirectory` da pasta publicada) e depois
+`installer\setup\SteinAnimation.Setup.wixproj`, que embrulha o MSI em um único `.exe`.
 
 ## Caminhos longos
 
@@ -39,6 +40,6 @@ src/SteinAnimation.App         aplicativo WPF (SteinAnimation.exe)
 tests/SteinAnimation.Core.Tests       testes unitários
 tests/SteinAnimation.Platform.Tests   integração, desempenho e estabilidade (precisa de área de trabalho)
 tests/SteinAnimation.TestTarget       janela auxiliar usada nos testes de integração
-installer/                   MSI (WiX v5)
+installer/                   MSI (WiX v5); setup/ gera o SteinAnimation-Setup.exe
 assets/                      ícone (make-icon.ps1 gera o .ico)
 ```
