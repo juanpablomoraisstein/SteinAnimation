@@ -100,11 +100,12 @@ public sealed class DockMagnifier : IDisposable
     {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         var bars = new Dictionary<IntPtr, DockBar>();
+        using var gpu = new GpuStagePool(_log, "Dock");
         while (!_stopping)
         {
             try
             {
-                RunLoop(bars);
+                RunLoop(bars, gpu);
             }
             catch (Exception ex)
             {
@@ -125,7 +126,7 @@ public sealed class DockMagnifier : IDisposable
         }
     }
 
-    private void RunLoop(Dictionary<IntPtr, DockBar> bars)
+    private void RunLoop(Dictionary<IntPtr, DockBar> bars, GpuStagePool gpu)
     {
         PointI? lastIdle = null;
         var lastFrame = _clock.Elapsed.TotalMilliseconds;
@@ -136,8 +137,18 @@ public sealed class DockMagnifier : IDisposable
             {
                 if (!IsEnabled(settings))
                 {
+                    gpu.Clear();
                     _wake.WaitOne();
                     continue;
+                }
+
+                if (settings.GpuRendering)
+                {
+                    gpu.Warm();
+                }
+                else
+                {
+                    gpu.Clear();
                 }
 
                 var position = _cursor();
@@ -161,7 +172,7 @@ public sealed class DockMagnifier : IDisposable
             var hovered = cursor is { } c && IsEnabled(settings) ? TaskbarIcons.TaskbarAt(c) : IntPtr.Zero;
             if (hovered != IntPtr.Zero && !bars.ContainsKey(hovered))
             {
-                bars.Add(hovered, new DockBar(hovered, _log));
+                bars.Add(hovered, new DockBar(hovered, _log, settings.GpuRendering ? gpu : null));
             }
 
             var now = _clock.Elapsed.TotalMilliseconds;

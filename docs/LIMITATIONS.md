@@ -57,7 +57,10 @@ muito pequenas e processos que você excluir. Isso é intencional.
 
 Quando a barra está oculta, a animação mira a borda da tela onde ela aparece.
 
-## 6. Qualidade das bordas × fluidez
+## 6. Qualidade das bordas × fluidez (modo por faixas)
+
+Vale só com "Bordas lisas com a placa de vídeo" desligada ou em PCs sem suporte. Com a GPU, as bordas
+são contínuas e o custo não depende da quantidade de faixas.
 
 O DWM só desenha miniaturas retangulares, então a curva é sempre aproximada por degraus, e ele
 compõe cada faixa separadamente: a taxa de quadros cai conforme o número de faixas sobe. Medido
@@ -83,7 +86,9 @@ injetar código no Explorer, o que este projeto não faz. Por isso:
   continuam no lugar, por baixo, e recebem os cliques normalmente;
 - os ícones **não se afastam** para abrir espaço, como no macOS: crescem no próprio lugar. O limite é
   1,8×, o máximo sem um ícone invadir o vizinho;
-- a barra não muda de altura: o ícone ampliado passa um pouco da borda superior;
+- a barra não muda de altura: o ícone cresce até ocupá-la quase toda. Só contadores de notificação
+  podem passar um pouco da borda superior;
+- os ícones vêm da imagem da barra (24 px a 100%), então ampliados são nítidos, mas não ganham detalhe;
 - ao segurar o botão do mouse (arrastar ícones), a ampliação recua para não atrapalhar;
 - só ícones simples são ampliados: botões com rótulo, caixa de pesquisa larga, relógio e bandeja do
   sistema ficam como estão. Barras verticais de ferramentas de terceiros também;

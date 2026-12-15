@@ -50,13 +50,17 @@ public sealed class EngineIntegrationTests : IDisposable
         FadeOut = false,
     };
 
-    [Fact]
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     [Trait("Category", Categories.Desktop)]
-    public void MinimizeAndRestore_PlayTheGenieOnARealWindow()
+    public void MinimizeAndRestore_PlayTheGenieOnARealWindow(bool gpu)
     {
         var log = new ListLog();
         using var engine = new GenieEngine(log, new RecoveryStore(_recoveryPath));
-        engine.Start(Settings());
+        var settings = Settings();
+        settings.GpuRendering = gpu;
+        engine.Start(settings);
         Assert.Equal(EngineStatus.Running, engine.Status);
 
         using var target = new TestTargetProcess(200, 150, 640, 420);
@@ -72,14 +76,14 @@ public sealed class EngineIntegrationTests : IDisposable
         var region = Rectangle.FromLTRB(frame.Left - 50, frame.Top, Math.Min(primary.Right, frame.Right + 700), primary.Bottom);
 
         Win32.ShowWindow(target.Handle, Win32.SW_MINIMIZE);
-        var frames = CaptureDuringAnimation(region, "minimize");
+        var frames = CaptureDuringAnimation(region, gpu ? "gpu-minimize" : "strips-minimize");
         Assert.True(completed.TryTake(TimeSpan.FromSeconds(5), out var d1), string.Join("\n", log.Lines));
         Assert.Equal(AnimationDirection.Minimize, d1);
         Assert.True(Win32.IsIconic(target.Handle));
         AssertGenieVisible(frames);
 
         Win32.ShowWindow(target.Handle, Win32.SW_RESTORE);
-        var restoreFrames = CaptureDuringAnimation(region, "restore");
+        var restoreFrames = CaptureDuringAnimation(region, gpu ? "gpu-restore" : "strips-restore");
         Assert.True(completed.TryTake(TimeSpan.FromSeconds(5), out var d2), string.Join("\n", log.Lines));
         Assert.Equal(AnimationDirection.Restore, d2);
         AssertGenieVisible(restoreFrames);
@@ -89,6 +93,9 @@ public sealed class EngineIntegrationTests : IDisposable
         using var final = Screen.Capture(Rectangle.FromLTRB(frame.Left + 20, frame.Top + 60, frame.Right - 20, frame.Bottom - 20));
         Assert.True(Screen.CountTargetColors(final).Green > 1000, "restored window must be visible");
 
+        var stats = engine.GetStats();
+        _output.WriteLine($"GPU frames {engine.GpuFramesRendered} of {stats.FramesRendered}\n{string.Join("\n", log.Lines)}");
+        Assert.Equal(gpu, engine.GpuFramesRendered > 20);
         Assert.True(engine.IsSystemAnimationOverridden || !_originalSystemAnimation);
         engine.Stop();
         Assert.Equal(_originalSystemAnimation, SystemAnimation.IsMinimizeAnimationEnabled());

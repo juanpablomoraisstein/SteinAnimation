@@ -1,6 +1,7 @@
 using SteinAnimation.Core.Dock;
 using SteinAnimation.Core.Geometry;
 using SteinAnimation.Core.Settings;
+using SteinAnimation.Platform.Gpu;
 using SteinAnimation.Platform.Windows;
 
 namespace SteinAnimation.Engine;
@@ -22,9 +23,15 @@ internal sealed class DockBar : IDisposable
     private const double RaiseMs = 200;
     private const double LongPressMs = 180;
     private const double VisibleScale = 1.004;
+    private const double MaxShadow = 0.55;
 
     private readonly IntPtr _taskbar;
     private readonly IEngineLog _log;
+    private readonly GpuStagePool? _gpuPool;
+    private readonly List<IconSprite> _sprites = [];
+    private GpuStage? _stage;
+    private ScreenPatch? _background;
+    private bool _gpuActive;
     private IReadOnlyList<RectI> _buttons = [];
     private RectI _bar;
     private OverlayWindow? _overlay;
@@ -37,10 +44,16 @@ internal sealed class DockBar : IDisposable
     private double _nextRaise;
     private double _pressedSince = double.NaN;
 
-    public DockBar(IntPtr taskbar, IEngineLog log)
+    public DockBar(IntPtr taskbar, IEngineLog log, GpuStagePool? gpuPool)
     {
         _taskbar = taskbar;
         _log = log;
+        _gpuPool = gpuPool;
+        if (TaskbarIcons.GetBounds(taskbar) is { } bar)
+        {
+            _bar = bar;
+            StartGpu(bar);
+        }
     }
 
     /// <summary>Snapshot of the current scales.</summary>
@@ -81,7 +94,13 @@ internal sealed class DockBar : IDisposable
         if (!anyVisible && !moving)
         {
             _overlay?.Hide();
+            _stage?.Overlay.Hide();
             return cursorX is null ? DockBarState.Finished : DockBarState.Settled;
+        }
+
+        if (TryRenderGpu(bar, nowMs))
+        {
+            return moving ? DockBarState.Moving : DockBarState.Settled;
         }
 
         if (!EnsureOverlay(bar, nowMs))
@@ -90,16 +109,117 @@ internal sealed class DockBar : IDisposable
         }
 
         Draw(bar);
-        return moving ? DockBarState.Moving : DockBarState.Settled;
+        // Keep rendering until the GPU takes over.
+        return moving || _stage is not null ? DockBarState.Moving : DockBarState.Settled;
     }
 
     public void Dispose()
     {
+        ReleaseStage();
         _thumbnails?.Dispose();
         _thumbnails = null;
         _overlay?.Dispose();
         _overlay = null;
     }
+
+    private void StartGpu(RectI bar)
+    {
+        _stage = _gpuPool?.Rent();
+        if (_stage is null)
+        {
+            return;
+        }
+
+        try
+        {
+            // Nothing of ours covers the bar yet, so this is its real background.
+            _background = _gpuPool!.CaptureScreen(bar);
+            _stage.Overlay.Place(OverlayBounds(bar));
+            if (!_stage.Capture.Begin(_taskbar, new WindowGeometry(bar, bar, false)))
+            {
+                ReleaseStage();
+            }
+        }
+        catch (Exception ex)
+        {
+            AbandonGpu(ex);
+        }
+    }
+
+    private bool TryRenderGpu(RectI bar, double nowMs)
+    {
+        if (_stage is null)
+        {
+            return false;
+        }
+
+        if (bar.Width != _stage.Capture.Width || bar.Height != _stage.Capture.Height)
+        {
+            ReleaseStage(); // The bar changed size: strips take over until the next visit.
+            return false;
+        }
+
+        try
+        {
+            if (!_stage.Capture.Update())
+            {
+                return false;
+            }
+
+            _sprites.Clear();
+            for (var i = 0; i < _buttons.Count; i++)
+            {
+                if (_scales[i] > VisibleScale)
+                {
+                    var icon = DockWave.IconArea(_buttons[i]);
+                    var d = DockWave.Magnify(icon, _scales[i]);
+                    var destination = new RectD(d.Left + bar.Left, d.Top + bar.Top, d.Right + bar.Left, d.Bottom + bar.Top);
+                    _sprites.Add(new IconSprite(icon, destination, _buttons[i], Math.Min(1, (_scales[i] - 1) / 0.6) * MaxShadow));
+                }
+            }
+
+            _stage.Overlay.Place(OverlayBounds(bar));
+            _stage.Overlay.DrawIcons(_stage.Capture, _background, bar, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_sprites));
+            if (!_stage.Overlay.IsShown || nowMs >= _nextRaise)
+            {
+                _nextRaise = nowMs + RaiseMs;
+                _stage.Overlay.Show();
+            }
+
+            if (!_gpuActive)
+            {
+                _gpuActive = true;
+                _overlay?.Hide();
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AbandonGpu(ex);
+            return false;
+        }
+    }
+
+    private void AbandonGpu(Exception ex)
+    {
+        _gpuPool!.ReportFailure(ex);
+        ReleaseStage();
+    }
+
+    private void ReleaseStage()
+    {
+        _background?.Dispose();
+        _background = null;
+        _gpuActive = false;
+        if (_stage is { } stage)
+        {
+            _stage = null;
+            _gpuPool!.Return(stage);
+        }
+    }
+
+    private static RectI OverlayBounds(RectI bar) => new(bar.Left, bar.Top - bar.Height, bar.Right, bar.Bottom);
 
     private bool IsLongPress(double nowMs)
     {
@@ -166,7 +286,7 @@ internal sealed class DockBar : IDisposable
         }
 
         // Re-showing also puts the overlay above the taskbar again after a click raised it.
-        var bounds = new RectI(bar.Left, bar.Top - bar.Height, bar.Right, bar.Bottom);
+        var bounds = OverlayBounds(bar);
         if (bounds != _overlay.Bounds || !_overlay.IsShown || nowMs >= _nextRaise)
         {
             _bar = bar;
@@ -198,7 +318,7 @@ internal sealed class DockBar : IDisposable
             strip.Source = new RectD(
                 (double)icon.Left / bar.Width, (double)icon.Top / bar.Height,
                 (double)icon.Right / bar.Width, (double)icon.Bottom / bar.Height);
-            strip.Destination = DockWave.Magnify(icon, _scales[i]).Offset(bar.Left, bar.Top);
+            strip.Destination = DockWave.Magnify(icon, _scales[i]).ToRectI().Offset(bar.Left, bar.Top);
         }
 
         _thumbnails!.Update(_strips, 255, _overlay!.Bounds);

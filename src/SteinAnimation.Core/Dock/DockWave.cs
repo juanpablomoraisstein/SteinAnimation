@@ -13,10 +13,11 @@ public static class DockWave
 {
     /// <summary>Taskbar metrics the icon position is derived from: a 48 px button with a 24 px icon.</summary>
     private const double ReferenceButton = 48;
-    private const double IconHalfWidth = 14;
-    private const double IconTop = 16;
-    private const double IconBottom = 12;
+    private const double IconHalfWidth = 18;
+    private const double IconTop = 17;
+    private const double IconBottom = 14;
 
+    private const double GrowDownShare = 0.3;
     private const double SettleEpsilon = 0.002;
 
     /// <summary>Strength of the effect (0..1) at a distance from the cursor.</summary>
@@ -68,13 +69,16 @@ public static class DockWave
         return new RectD(cx - IconHalfWidth * k, cy - IconTop * k, cx + IconHalfWidth * k, cy + IconBottom * k).ToRectI();
     }
 
-    /// <summary>Grows an icon upwards from its own base, so it always covers the native icon below it.</summary>
-    public static RectI Magnify(RectI icon, double scale)
+    /// <summary>
+    /// Grows an icon mostly upwards and slightly downwards, so that it covers the native icon and
+    /// still fits inside the bar at the largest scale instead of spilling over the apps above it.
+    /// </summary>
+    public static RectD Magnify(RectI icon, double scale)
     {
-        var width = icon.Width * scale;
+        var half = icon.Width * scale / 2;
         var cx = (icon.Left + icon.Right) / 2.0;
-        var left = (int)Math.Round(cx - width / 2);
-        return new RectI(left, (int)Math.Round(icon.Bottom - icon.Height * scale), left + (int)Math.Round(width), icon.Bottom);
+        var bottom = icon.Bottom + icon.Height * (scale - 1) * GrowDownShare;
+        return new RectD(cx - half, bottom - icon.Height * scale, cx + half, bottom);
     }
 
     /// <summary>Typical distance between neighbouring icons.</summary>

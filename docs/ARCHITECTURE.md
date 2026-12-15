@@ -52,6 +52,21 @@ reamostradas. A quantidade vem de `GenieSettings.EffectQuality` (48 a 240 faixas
 96 no padrão de 50%). Com `SmoothEdges`, uma segunda camada a 50% de opacidade preenche o vão entre
 faixas vizinhas.
 
+## Renderização na GPU
+
+`GenieAnimation` começa com as faixas e troca para a GPU assim que a textura fica pronta (cerca de
+30 ms, quando a janela quase não mudou de forma). As duas formas usam a mesma curva
+(`GenieMesh.ComputeFrame`).
+
+- `WindowCapture`: uma janela auxiliar fora da tela mostra a miniatura DWM em tamanho real e é capturada
+  com `Windows.Graphics.Capture`. Assim há imagem ao vivo até de janelas minimizadas, só com API pública.
+- `GpuOverlay`: janela sem superfície GDI, com cadeia de troca DirectComposition. Cada quadro é
+  apresentado inteiro; com faixas, o DWM podia compor metade de um quadro e metade do seguinte.
+- O shader calcula as paredes do funil em cada pixel, suaviza a borda de forma analítica e amostra com
+  mipmaps e filtro anisotrópico.
+- `GpuStagePool`: dispositivo e superfícies reaproveitados por thread. Qualquer falha (sem suporte,
+  driver reiniciado) devolve o efeito às faixas, sem interrompê-lo.
+
 ## Dock Magnification
 
 `DockMagnifier` roda numa thread própria, sem depender do `GenieEngine`; os dois só compartilham as
@@ -66,7 +81,9 @@ configurações e as peças de `Platform` (`OverlayWindow`, `ThumbnailStrips`).
    queda linear e cosseno conforme a suavidade, com raio medido em ícones. `Approach` aproxima a escala
    atual da desejada de forma exponencial, igual em qualquer taxa de quadros.
 5. `DockBar` mantém uma sobreposição por barra e uma miniatura DWM por ícone. O recorte contém só o
-   ícone (sem o indicador de aplicativo aberto) e cresce a partir da própria base, cobrindo o original.
+   ícone (sem o indicador de aplicativo aberto) e cresce dentro da barra, cobrindo o original. Com a GPU, a
+   placa translúcida do botão é removida e o ícone nativo é coberto com o fundo da própria barra,
+   interpolado das margens vazias do botão (`ScreenPatch`, uma leitura ao entrar na barra).
    As medidas saem da altura do botão, então seguem o DPI de cada monitor.
 6. Quando o cursor sai, as escalas voltam a 1 e tudo é liberado.
 

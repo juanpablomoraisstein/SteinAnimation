@@ -9,6 +9,7 @@ namespace SteinAnimation.Engine;
 internal sealed class GenieAnimation : IDisposable
 {
     private readonly OverlayPool _pool;
+    private readonly GpuStagePool? _gpuPool;
     private readonly OverlayWindow _overlay;
     private readonly ThumbnailStrips _thumbnails;
     private readonly GenieStrip[] _strips;
@@ -18,11 +19,14 @@ internal sealed class GenieAnimation : IDisposable
     private readonly GenieShape _shape;
     private readonly bool _smoothEdges;
     private HiddenWindow? _hidden;
+    private GpuStage? _stage;
+    private bool _gpuActive;
     private bool _completed;
     private bool _disposed;
 
-    private GenieAnimation(IntPtr source, OverlayPool pool, OverlayWindow overlay, ThumbnailStrips thumbnails, AnimationTimeline timeline, RectD frame, DockTarget target, GenieShape shape, bool smoothEdges, HiddenWindow? hidden)
+    private GenieAnimation(IntPtr source, OverlayPool pool, OverlayWindow overlay, ThumbnailStrips thumbnails, AnimationTimeline timeline, RectD frame, DockTarget target, GenieShape shape, bool smoothEdges, HiddenWindow? hidden, GpuStagePool? gpuPool)
     {
+        _gpuPool = gpuPool;
         Source = source;
         _pool = pool;
         _overlay = overlay;
@@ -40,6 +44,9 @@ internal sealed class GenieAnimation : IDisposable
 
     public AnimationDirection Direction => _timeline.Direction;
 
+    /// <summary>True once frames come from the GPU renderer instead of thumbnail strips.</summary>
+    public bool IsGpuActive => _gpuActive;
+
     public IntPtr HiddenHandle => _hidden?.Handle ?? IntPtr.Zero;
 
     /// <summary>Creates the overlay and thumbnails, or returns null when DWM refuses the source window.</summary>
@@ -54,7 +61,8 @@ internal sealed class GenieAnimation : IDisposable
         AnimationDirection direction,
         double nowMs,
         HiddenWindow? hidden,
-        OverlayPool pool)
+        OverlayPool pool,
+        GpuStagePool? gpuPool = null)
     {
         var frame = geometry.Frame.ToRectD();
         var count = GenieMesh.ComputeStripCount(frame, target.Edge, detail.StripPixels, detail.MaxStrips);
@@ -72,11 +80,12 @@ internal sealed class GenieAnimation : IDisposable
         }
 
         var timeline = new AnimationTimeline(durationMs, easing, direction, nowMs);
-        var animation = new GenieAnimation(source, pool, overlay, thumbs, timeline, frame, target, shape, detail.SmoothEdges, hidden);
+        var animation = new GenieAnimation(source, pool, overlay, thumbs, timeline, frame, target, shape, detail.SmoothEdges, hidden, gpuPool);
 
         // Lay out the first frame before the overlay becomes visible to avoid a flash.
         animation.ApplyFrame(timeline.Progress(nowMs), bounds);
         overlay.Show(bounds);
+        animation.StartGpu(geometry, bounds);
         return animation;
     }
 
@@ -128,12 +137,102 @@ internal sealed class GenieAnimation : IDisposable
 
         _disposed = true;
         ReleaseHiddenWindow();
+        ReleaseStage();
         _thumbnails.Dispose();
         _pool.Return(_overlay);
     }
 
+    private void StartGpu(WindowGeometry geometry, RectI bounds)
+    {
+        _stage = _gpuPool?.Rent();
+        if (_stage is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _stage.Overlay.Place(bounds);
+            if (!_stage.Capture.Begin(Source, geometry))
+            {
+                ReleaseStage();
+            }
+        }
+        catch (Exception ex)
+        {
+            AbandonGpu(ex);
+        }
+    }
+
+    /// <summary>
+    /// Draws with the GPU when the live picture is ready (about 30 ms after the start, while the
+    /// window has barely changed shape). Until then the strips show the same shape.
+    /// </summary>
+    private bool TryRenderGpu(double progress)
+    {
+        if (_stage is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!_stage.Capture.Update())
+            {
+                return false;
+            }
+
+            _stage.Overlay.DrawGenie(_stage.Capture, _frame, _target.Edge, GenieMesh.ComputeFrame(_frame, _target, progress, _shape));
+            if (!_stage.Overlay.IsShown)
+            {
+                _stage.Overlay.Show();
+                return false; // Keep the strips for this frame: the new surface appears with the next one.
+            }
+
+            if (!_gpuActive)
+            {
+                _gpuActive = true;
+                _overlay.Hide();
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AbandonGpu(ex);
+            return false;
+        }
+    }
+
+    private void AbandonGpu(Exception ex)
+    {
+        _gpuPool!.ReportFailure(ex);
+        ReleaseStage();
+    }
+
+    private void ReleaseStage()
+    {
+        if (_stage is { } stage)
+        {
+            _stage = null;
+            _gpuPool!.Return(stage);
+        }
+
+        if (_gpuActive && !_disposed)
+        {
+            _overlay.Show(_overlay.Bounds);
+        }
+
+        _gpuActive = false;
+    }
+
     private void ApplyFrame(double progress, RectI bounds)
     {
+        if (TryRenderGpu(progress))
+        {
+            return;
+        }
+
         var opacity = GenieMesh.Build(_frame, _target, progress, _shape, _strips, _smoothEdges);
         _thumbnails.Update(_strips, opacity, bounds);
     }

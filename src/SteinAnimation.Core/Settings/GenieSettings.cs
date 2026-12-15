@@ -59,6 +59,12 @@ public sealed class GenieSettings
     /// <summary>Anti-alias the curved edges. Doubles the number of DWM thumbnails, so it is off by default.</summary>
     public bool SmoothEdges { get; set; }
 
+    /// <summary>
+    /// Draw with Direct3D: continuous antialiased edges and less work than strips. Falls back to
+    /// strips by itself when the PC does not support it. Also used by the dock effect.
+    /// </summary>
+    public bool GpuRendering { get; set; } = true;
+
     /// <summary>Dock Magnification: a separate effect with its own switch.</summary>
     public DockSettings Dock { get; set; } = new();
 
@@ -115,6 +121,7 @@ public sealed class GenieSettings
         TargetMode = TargetMode,
         EffectQuality = EffectQuality,
         SmoothEdges = SmoothEdges,
+        GpuRendering = GpuRendering,
         Dock = Dock?.Clone()!,
         StartMinimized = StartMinimized,
         Theme = Theme,

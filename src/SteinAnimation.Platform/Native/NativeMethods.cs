@@ -31,12 +31,14 @@ internal static class NativeMethods
     public const uint WS_EX_TRANSPARENT = 0x00000020;
     public const uint WS_EX_TOOLWINDOW = 0x00000080;
     public const uint WS_EX_LAYERED = 0x00080000;
+    public const uint WS_EX_NOREDIRECTIONBITMAP = 0x00200000;
     public const uint WS_EX_NOACTIVATE = 0x08000000;
     public const uint LWA_COLORKEY = 0x1;
     public const uint LWA_ALPHA = 0x2;
 
     // ShowWindow / SetWindowPos
     public const int SW_HIDE = 0;
+    public const int SW_SHOWNA = 8;
     public const int SW_SHOWNOACTIVATE = 4;
     public const uint SWP_NOSIZE = 0x0001;
     public const uint SWP_NOMOVE = 0x0002;

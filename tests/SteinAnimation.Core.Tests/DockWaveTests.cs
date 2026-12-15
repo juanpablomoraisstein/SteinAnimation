@@ -73,8 +73,9 @@ public class DockWaveTests
         var icons = Buttons.Select(DockWave.IconArea).Zip(ScalesAt(700 + 4 * 44 + 22, shape), DockWave.Magnify).ToArray();
         for (var i = 1; i < icons.Length; i++)
         {
-            // The crop has a 2 px transparent margin on each side of the 24 px icon.
-            Assert.True(icons[i].Left - icons[i - 1].Right >= -8, $"{icons[i - 1]} {icons[i]}");
+            // The crop has a 6 px margin for badges on each side of the 24 px icon.
+            var gap = icons[i].Left - icons[i - 1].Right + (icons[i].Width + icons[i - 1].Width) / 6;
+            Assert.True(gap >= 0, $"{icons[i - 1]} {icons[i]}");
         }
     }
 
@@ -120,22 +121,27 @@ public class DockWaveTests
     {
         var button = new RectD(100 * dpi, 0, 144 * dpi, 48 * dpi).ToRectI();
         var icon = DockWave.IconArea(button);
-        Assert.InRange(icon.Width, 28 * dpi - 1, 28 * dpi + 1);
-        Assert.InRange(icon.Bottom, 36 * dpi - 1, 36 * dpi + 1);
+        Assert.InRange(icon.Width, 36 * dpi - 1, 36 * dpi + 1);
+        Assert.InRange(icon.Bottom, 38 * dpi - 1, 38 * dpi + 1);
         Assert.Equal((button.Left + button.Right) / 2.0, (icon.Left + icon.Right) / 2.0, 0.6);
     }
 
     [Theory]
-    [InlineData(0, 1032)]
-    [InlineData(-1080, 1454)] // second monitor, negative coordinates
-    public void Magnify_KeepsTheBaseAndCoversTheNativeIcon(int x, int y)
+    [InlineData(1.0, 0, 1032)]
+    [InlineData(1.0, -1080, 1454)] // second monitor, negative coordinates
+    [InlineData(1.5, 0, 2000)]
+    public void Magnify_CoversTheNativeIconAndStaysInsideTheBar(double dpi, int x, int y)
     {
-        var icon = DockWave.IconArea(new RectI(300, 0, 344, 48)).Offset(x, y);
+        var button = new RectD(300 * dpi, 0, 344 * dpi, 48 * dpi).ToRectI().Offset(x, y);
+        var icon = DockWave.IconArea(button);
         for (var s = 1.0; s <= 1.8; s += 0.01)
         {
             var big = DockWave.Magnify(icon, s);
-            Assert.Equal(icon.Bottom, big.Bottom);
-            Assert.True(big.Left <= icon.Left && big.Right >= icon.Right && big.Top <= icon.Top, $"{s}: {big}");
+            Assert.True(big.Left <= icon.Left && big.Right >= icon.Right && big.Top <= icon.Top && big.Bottom >= icon.Bottom, $"{s}: {big}");
+            Assert.True(big.Bottom <= button.Bottom);
+
+            // The picture itself starts 5 px below the crop, which leaves room for badges.
+            Assert.True(big.Top + 5 * dpi * s >= button.Top - 2 * dpi, $"{s}: {big}");
         }
     }
 

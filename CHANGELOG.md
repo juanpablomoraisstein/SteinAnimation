@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.3.0
+
+- Efeito Genie desenhado pela **placa de vídeo**: bordas curvas e lisas, sem os degraus, e a janela
+  entra na barra se dissolvendo em vez de terminar em um corte reto. Também ficou mais leve.
+- Corrigido: em janelas grandes podia aparecer um vão horizontal no meio do efeito.
+- Dock Magnification refeito: os ícones crescem **dentro da barra**, sem cobrir os aplicativos, sem
+  levar junto a placa do botão e sem o ícone original aparecendo por trás. Imagem mais nítida e sombra.
+- Nova opção "Bordas lisas com a placa de vídeo" (ligada por padrão). Em PCs sem suporte, o modo
+  anterior por faixas é usado automaticamente.
+
 ## 1.2.0
 
 - Novo: **Dock Magnification**. Os ícones da barra de tarefas crescem sob o cursor, em onda, em todos

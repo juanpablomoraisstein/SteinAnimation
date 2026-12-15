@@ -14,7 +14,8 @@ ou os dois.
 
 - Aplicativo de bandeja leve (WPF, .NET 9), **sem administrador, sem serviço, sem injeção de DLL,
   sem rede, sem telemetria**.
-- Renderização na GPU pelo próprio DWM (miniaturas DWM desenhadas em faixas).
+- Renderização com Direct3D: bordas curvas e suavizadas, sem degraus. Sem suporte na placa, usa
+  miniaturas DWM em faixas.
 - Instalador `SteinAnimation-Setup.exe` (ou MSI) por usuário com desinstalador, atalho no Menu Iniciar e ícone.
 
 > **Leia [docs/LIMITATIONS.md](docs/LIMITATIONS.md).** O Windows não oferece uma API para
@@ -40,9 +41,10 @@ ou os dois.
 2. A animação nativa de minimizar é desligada **apenas durante a sessão do aplicativo**
    (`SPI_SETANIMATION` sem gravar no perfil) e religada ao sair — inclusive após travamento,
    graças a um arquivo de recuperação.
-3. O conteúdo da janela vem de **miniaturas DWM** (`DwmRegisterThumbnail`), recortadas em N faixas
-   horizontais e posicionadas a cada quadro em uma sobreposição transparente, sem foco e que não
-   recebe cliques. O DWM compõe tudo na GPU.
+3. O conteúdo da janela vem de uma **miniatura DWM** (`DwmRegisterThumbnail`), que funciona mesmo com a
+   janela minimizada. Ela é transformada em textura (`Windows.Graphics.Capture` de uma janela auxiliar
+   do próprio aplicativo) e um shader a deforma, pixel a pixel, em uma sobreposição transparente, sem
+   foco e que não recebe cliques.
 4. A geometria da malha é calculada no espaço da barra de tarefas, então a mesma matemática serve
    para as quatro bordas.
 
@@ -65,8 +67,9 @@ execução de forma limpa).
 
 | Métrica | Resultado |
 |---|---|
-| Ocioso na bandeja (os dois efeitos ligados) | 16,6 MB privados (working set 69 MB), ~0,2% de um núcleo em 20 s |
-| Dock Magnification em movimento | 119 quadros/s, ~2,3% de um núcleo |
+| Ocioso na bandeja (os dois efeitos ligados) | 81 MB privados com a placa de vídeo pronta (17 MB no modo por faixas), menos de 0,1% de um núcleo em 20 s |
+| Dock Magnification em movimento | 118 quadros/s, ~5% de um núcleo |
+| Efeito Genie (janela de teste, mesma duração) | 166 quadros com a GPU, 0,4 ms de CPU por quadro; 93 quadros por faixas, 1,5 ms |
 | Janela de configurações aberta | ~48 MB privados |
 | Depois de fechar a janela | ~49 MB privados, CPU ~0% |
 | Cálculo da malha (160 faixas) | ~25 µs por quadro |
@@ -89,11 +92,12 @@ Veja [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Privacidade
 
-Nenhum acesso à rede. Arquivos locais apenas: configurações em
+Nenhum acesso à rede. As imagens das janelas e da barra ficam só na memória durante o efeito; nada é
+gravado ou enviado. Arquivos locais apenas: configurações em
 `%APPDATA%\SteinAnimation\settings.json`, log e arquivo de recuperação em
 `%LOCALAPPDATA%\SteinAnimation`. Desinstalar mantém suas configurações; apague essas pastas para
 remover tudo.
 
 ## Licença
 
-[MIT](LICENSE).
+[MIT](LICENSE). Bibliotecas de terceiros: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

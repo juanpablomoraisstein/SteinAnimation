@@ -8,6 +8,18 @@ namespace SteinAnimation.Core.Geometry;
 /// <param name="Width">Length of the target segment, measured along the taskbar.</param>
 public readonly record struct DockTarget(DockEdge Edge, PointD Center, double Width);
 
+/// <summary>
+/// The genie shape at one instant, in dock space (see <see cref="DockSpace"/>). The side walls follow
+/// <see cref="GenieMesh.Funnel"/> from the window's sides to the dock segment.
+/// </summary>
+/// <param name="Top">Where the window's top edge is now; fractional, for smooth motion.</param>
+/// <param name="Bottom">End of the visible part (the taskbar line swallows the rest).</param>
+/// <param name="Rows">Length the whole window would cover.</param>
+public readonly record struct GenieFrame(
+    double Left, double Right, double DockLeft, double DockRight,
+    double WindowTop, double PathLength, double Exponent, double Curve,
+    double Top, double Bottom, double Rows, double Opacity);
+
 /// <summary>Shape parameters of the genie deformation.</summary>
 /// <param name="Intensity">0..1. Higher values bend the window into the funnel earlier and harder.</param>
 /// <param name="Curvature">0..1. Steepness of the S-shaped funnel walls.</param>
@@ -116,6 +128,26 @@ public static class GenieMesh
 
         var fade = Easing.SmoothStep(Clamp01((p - FadeStart) / (1 - FadeStart)));
         return (byte)Math.Round(255 * (1 - FadeAmount * fade));
+    }
+
+    /// <summary>The same shape as <see cref="Build"/>, for renderers that evaluate the curve per pixel.</summary>
+    public static GenieFrame ComputeFrame(RectD sourceFrame, DockTarget target, double progress, GenieShape shape)
+    {
+        var p = Clamp01(double.IsNaN(progress) ? 0 : progress);
+        var src = DockSpace.ToDock(sourceFrame, target.Edge);
+        var dockCenter = DockSpace.ToDock(target.Center, target.Edge);
+        var halfTarget = Math.Max(1, target.Width) / 2;
+        var dockY = Math.Max(dockCenter.Y, src.Top + 1);
+        var pathLength = dockY - src.Top;
+        var curvePhase = Lerp(1.0, MinCurvePhase, Clamp01(shape.Intensity));
+        var slideStart = curvePhase * 0.5;
+        var top = src.Top + Clamp01((p - slideStart) / (1 - slideStart)) * pathLength;
+        var rows = Math.Max(1, Math.Round(Math.Min(src.Height, pathLength)));
+        var fade = shape.FadeOut ? Easing.SmoothStep(Clamp01((p - FadeStart) / (1 - FadeStart))) : 0;
+        return new GenieFrame(
+            src.Left, src.Right, dockCenter.X - halfTarget, dockCenter.X + halfTarget,
+            src.Top, pathLength, 1 + 4 * Clamp01(shape.Curvature), Easing.SmoothStep(Clamp01(p / curvePhase)),
+            top, Math.Min(top + rows, dockY), rows, 1 - FadeAmount * fade);
     }
 
     private static void FillStrips(RectD frame, RectD src, DockEdge edge, in Walls walls, int top, int bottom, int rows, bool smoothEdges, Span<GenieStrip> strips)

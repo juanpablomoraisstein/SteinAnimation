@@ -47,6 +47,8 @@ public sealed class GenieEngine : IDisposable
     private long _played;
     private long _skipped;
     private long _frames;
+    private long _gpuFrames;
+    private GpuStagePool? _gpu;
     private double _avgFrameMs;
     private SkipReason _lastSkip;
     private string? _lastSkipDetail;
@@ -68,6 +70,9 @@ public sealed class GenieEngine : IDisposable
     public bool IsSystemAnimationOverridden => _guard.IsEngaged;
 
     public GenieSettings Settings => _settings;
+
+    /// <summary>Frames drawn by the GPU renderer (the others used thumbnail strips).</summary>
+    public long GpuFramesRendered => Interlocked.Read(ref _gpuFrames);
 
     /// <summary>Repairs changes left by a previous run that crashed. Safe to call at every start.</summary>
     public void RecoverFromPreviousRun()
@@ -119,6 +124,7 @@ public sealed class GenieEngine : IDisposable
         ArgumentNullException.ThrowIfNull(settings);
         _settings = SettingsValidator.Normalize(settings).Settings;
         Post(RefreshStatus);
+        Post(WarmGpu);
     }
 
     public EngineStats GetStats()
@@ -174,6 +180,7 @@ public sealed class GenieEngine : IDisposable
             SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             _threadId = GetCurrentThreadId();
             _overlays = new OverlayPool();
+            _gpu = new GpuStagePool(_log, "Genie");
             _minimizeHook = new WinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, OnWinEvent);
             _foregroundHook = new WinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MOVESIZEEND, OnWinEvent);
             OnForeground(GetForegroundWindow());
@@ -188,6 +195,7 @@ public sealed class GenieEngine : IDisposable
         }
 
         started.Set();
+        WarmGpu();
         try
         {
             RunLoop();
@@ -476,7 +484,8 @@ public sealed class GenieEngine : IDisposable
         {
             animation = GenieAnimation.Create(
                 hwnd, geometry, resolved.Target, settings.Shape, settings.Detail,
-                settings.EffectiveDurationMs, settings.Easing, direction, now, hidden, _overlays!);
+                settings.EffectiveDurationMs, settings.Easing, direction, now, hidden, _overlays!,
+                settings.GpuRendering ? _gpu : null);
         }
         catch (Exception ex)
         {
@@ -541,6 +550,11 @@ public sealed class GenieEngine : IDisposable
             {
                 _log.Write(LogLevel.Error, $"Frame failed: {ex.Message}");
                 running = false;
+            }
+
+            if (animation.IsGpuActive)
+            {
+                Interlocked.Increment(ref _gpuFrames);
             }
 
             if (!running)
@@ -611,6 +625,24 @@ public sealed class GenieEngine : IDisposable
         _log.Write(LogLevel.Debug, $"Skipped animation: {reason} ({detail})");
     }
 
+    private void WarmGpu()
+    {
+        var settings = _settings;
+        if (_animations.Count > 0)
+        {
+            return;
+        }
+
+        if (settings.Enabled && settings.GpuRendering)
+        {
+            _gpu?.Warm();
+        }
+        else
+        {
+            _gpu?.Clear();
+        }
+    }
+
     private void RefreshStatus()
     {
         var settings = _settings;
@@ -673,6 +705,8 @@ public sealed class GenieEngine : IDisposable
         _locationHook = _foregroundHook = _minimizeHook = null;
         _overlays?.Dispose();
         _overlays = null;
+        _gpu?.Dispose();
+        _gpu = null;
         EmergencyRestore();
     }
 

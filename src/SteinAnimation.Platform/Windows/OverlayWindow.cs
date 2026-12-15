@@ -19,11 +19,12 @@ public sealed class OverlayWindow : IDisposable
 
     private bool _disposed;
 
-    public OverlayWindow()
+    /// <param name="directComposition">The content comes from Direct3D instead of DWM thumbnails.</param>
+    public OverlayWindow(bool directComposition = false)
     {
         RegisterClassOnce();
         Handle = CreateWindowEx(
-            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | (directComposition ? WS_EX_NOREDIRECTIONBITMAP : 0),
             ClassName,
             "Stein Animation overlay",
             WS_POPUP,
@@ -33,6 +34,12 @@ public sealed class OverlayWindow : IDisposable
         {
             ReleaseClass();
             throw new InvalidOperationException($"CreateWindowEx failed: {Marshal.GetLastWin32Error()}");
+        }
+
+        if (directComposition)
+        {
+            SetLayeredWindowAttributes(Handle, 0, 255, LWA_ALPHA);
+            return;
         }
 
         // Black is keyed out: the window surface is invisible and DWM composes thumbnails on top.

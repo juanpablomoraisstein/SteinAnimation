@@ -130,7 +130,10 @@ public sealed class GeniePreview : FrameworkElement
 
         var frame = new RectD(windowRect.Left * MeshScale, windowRect.Top * MeshScale, windowRect.Right * MeshScale, windowRect.Bottom * MeshScale);
         var target = PreviewTarget(settings, w, h);
-        var count = GenieMesh.ComputeStripCount(frame, DockEdge.Bottom, settings.Detail.StripPixels, settings.Detail.MaxStrips);
+        // One strip per pixel looks like the GPU renderer; the preview is small enough for that.
+        var count = settings.GpuRendering
+            ? GenieMesh.ComputeStripCount(frame, DockEdge.Bottom, 1, 800)
+            : GenieMesh.ComputeStripCount(frame, DockEdge.Bottom, settings.Detail.StripPixels, settings.Detail.MaxStrips);
         Span<GenieStrip> strips = new GenieStrip[count];
         var opacity = GenieMesh.Build(frame, target, progress, settings.Shape, strips, settings.SmoothEdges);
 

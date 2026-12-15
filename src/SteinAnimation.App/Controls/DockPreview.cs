@@ -83,7 +83,7 @@ public sealed class DockPreview : FrameworkElement
         {
             var icon = DockWave.Magnify(DockWave.IconArea(ButtonAt(i)), _scales[i]);
             var s = _scales[i];
-            var body = new Rect(icon.Left + 2 * s, icon.Top + 2 * s, 24 * s, 24 * s);
+            var body = new Rect(icon.Left + 6 * s, icon.Top + 5 * s, 24 * s, 24 * s);
             dc.DrawRoundedRectangle(IconBrushes[i], null, body, 6 * s, 6 * s);
             dc.DrawEllipse(Brushes.White, null, new Point(body.Left + body.Width / 2, body.Top + body.Height / 2), 4.5 * s, 4.5 * s);
         }

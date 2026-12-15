@@ -101,7 +101,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="Como funciona" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="Ao minimizar, o Stein Animation pede ao Windows (DWM) que desenhe a imagem da janela, acelerada pela GPU, numa camada transparente, e a deforma em direção à barra de tarefas. Ao restaurar, a janela fica invisível por uma fração de segundo enquanto a animação inversa acontece. Nenhum pixel das suas janelas é lido, gravado ou enviado."/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Ao minimizar, o Stein Animation pede ao Windows (DWM) que desenhe a imagem da janela, acelerada pela GPU, numa camada transparente, e a deforma em direção à barra de tarefas. Ao restaurar, a janela fica invisível por uma fração de segundo enquanto a animação inversa acontece. As imagens ficam só na memória deste PC durante o efeito: nada é gravado ou enviado."/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -158,13 +158,26 @@
                                                 <TextBlock Text="Curvatura" Style="{StaticResource Label}"/>
                                             </DockPanel>
                                             <Slider Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.1" Value="{Binding Curvature}" Margin="0,4,0,12" AutomationProperties.Name="Curvatura"/>
-                                            <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding EffectQualityText}" Style="{StaticResource Caption}"/>
-                                                <TextBlock Text="Qualidade do efeito" Style="{StaticResource Label}"/>
-                                            </DockPanel>
-                                            <Slider Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" Value="{Binding EffectQuality}" Margin="0,4,0,4" AutomationProperties.Name="Qualidade do efeito"/>
-                                            <TextBlock Text="Valores altos deixam as bordas mais finas, mas podem reduzir a fluidez em janelas grandes." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
-                                            <CheckBox Content="Suavizar bordas (mais pesado)" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding SmoothEdges}" Margin="0,14,0,0"/>
+                                            <CheckBox Content="Bordas lisas com a placa de vídeo" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GpuRendering}" Margin="0,14,0,0"/>
+                                            <TextBlock Text="Recomendado: mais bonito e mais leve. Vale também para o Dock Magnification. Se a placa não for compatível, o modo por faixas é usado sozinho." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                            <StackPanel IsEnabled="{Binding UsesStrips}">
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                <Setter Property="Opacity" Value="0.45"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding EffectQualityText}" Style="{StaticResource Caption}"/>
+                                                    <TextBlock Text="Qualidade do modo por faixas" Style="{StaticResource Label}"/>
+                                                </DockPanel>
+                                                <Slider Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" Value="{Binding EffectQuality}" Margin="0,4,0,4" AutomationProperties.Name="Qualidade do efeito"/>
+                                                <TextBlock Text="Valores altos deixam as bordas mais finas, mas podem reduzir a fluidez em janelas grandes." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                                <CheckBox Content="Suavizar bordas (mais pesado)" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding SmoothEdges}" Margin="0,14,0,0"/>
+                                            </StackPanel>
                                             <CheckBox Content="Esmaecer ao entrar na barra de tarefas" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FadeOut}" Margin="0,14,0,0"/>
                                         </StackPanel>
                                     </Border>

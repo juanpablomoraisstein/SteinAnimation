@@ -41,6 +41,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private TargetMode _targetMode;
     private int _effectQuality;
     private bool _smoothEdges;
+    private bool _gpuRendering;
     private bool _animateMinimize;
     private bool _animateRestore;
     private bool _isDirty;
@@ -152,6 +153,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public bool SmoothEdges { get => _smoothEdges; set => SetDraft(ref _smoothEdges, value); }
+
+    public bool GpuRendering
+    {
+        get => _gpuRendering;
+        set
+        {
+            SetDraft(ref _gpuRendering, value);
+            OnPropertyChanged(nameof(UsesStrips));
+        }
+    }
+
+    /// <summary>The quality options below only affect the compatible (strip) renderer.</summary>
+    public bool UsesStrips => !_gpuRendering;
 
     public string EffectQualityText => string.Format(Pt, "{0}% · {1}", _effectQuality, _effectQuality switch
     {
@@ -344,6 +358,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         s.TargetMode = _targetMode;
         s.EffectQuality = _effectQuality;
         s.SmoothEdges = _smoothEdges;
+        s.GpuRendering = _gpuRendering;
         s.AnimateMinimize = _animateMinimize;
         s.AnimateRestore = _animateRestore;
         DraftSettings = s;
@@ -363,6 +378,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         TargetMode = s.TargetMode;
         EffectQuality = s.EffectQuality;
         SmoothEdges = s.SmoothEdges;
+        GpuRendering = s.GpuRendering;
         AnimateMinimize = s.AnimateMinimize;
         AnimateRestore = s.AnimateRestore;
         _loading = false;
