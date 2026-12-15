@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>SteinAnimation</AssemblyName>
+    <RootNamespace>SteinAnimation.App</RootNamespace>
+    <ApplicationIcon>..\..\assets\SteinAnimation.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Description>Stein Animation - macOS-style genie animations for Windows 11</Description>
+    <Title>Stein Animation</Title>
+    <NoWarn>$(NoWarn);CA1416;SYSLIB1054;CA1849;CA2234;CA1859;CA1725;WFO0003</NoWarn>
+    <!-- Publishing: self-contained, so users do not need to install .NET. -->
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <SatelliteResourceLanguages>en;pt-BR</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SteinAnimation.Engine\SteinAnimation.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\SteinAnimation.ico" Link="Assets\SteinAnimation.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Avoid ambiguity between WPF and WinForms types; WinForms is only used for the tray icon. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+</Project>

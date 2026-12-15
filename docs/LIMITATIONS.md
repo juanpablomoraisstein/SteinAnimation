@@ -1,6 +1,6 @@
 # Limitações reais
 
-Este documento descreve o que o Genie Windows **não** consegue fazer, ou faz com ressalvas. Tudo
+Este documento descreve o que o Stein Animation **não** consegue fazer, ou faz com ressalvas. Tudo
 aqui foi verificado em testes ou decorre diretamente das APIs públicas do Windows.
 
 ## 1. Não existe API para substituir a animação do DWM
@@ -8,7 +8,7 @@ aqui foi verificado em testes ou decorre diretamente das APIs públicas do Windo
 O Windows 11 não expõe nenhuma forma suportada de trocar a animação de minimizar/restaurar do
 Desktop Window Manager. As alternativas seriam injetar código no `dwm.exe` ou em outros processos,
 o que exige privilégios, viola a integridade do sistema e é bloqueado por proteções do Windows.
-**O Genie Windows não faz nada disso.** Em vez disso:
+**O Stein Animation não faz nada disso.** Em vez disso:
 
 - desliga a animação nativa de minimizar **somente enquanto está em execução**
   (`SystemParametersInfo(SPI_SETANIMATION)` sem `SPIF_UPDATEINIFILE`, ou seja, sem gravar no perfil);
@@ -20,7 +20,7 @@ Consequências:
   controla minimizar e maximizar com a mesma configuração (`iMinAnimate`).
 - Ao sair (pelo menu, `--exit`, desinstalação ou encerramento do Windows) a configuração é
   restaurada. Se o processo for morto à força, a próxima execução restaura a configuração
-  automaticamente a partir de `%LOCALAPPDATA%\GenieWindows\recovery.json`. Se o aplicativo nunca
+  automaticamente a partir de `%LOCALAPPDATA%\SteinAnimation\recovery.json`. Se o aplicativo nunca
   mais for executado após um encerramento forçado, reative em *Configurações → Acessibilidade →
   Efeitos visuais → Efeitos de animação* (ou execute o app uma vez).
 
@@ -32,7 +32,7 @@ Isso **não é possível** — e a restauração acontece instantaneamente, sem 
 
 - janelas que já usam `WS_EX_LAYERED` (alguns players, launchers, apps com janelas translúcidas);
 - aplicativos UWP/WinUI hospedados em `ApplicationFrameWindow` (Configurações, Calculadora etc.);
-- janelas de processos elevados (administrador), por causa do UIPI — o Genie Windows roda sem
+- janelas de processos elevados (administrador), por causa do UIPI — o Stein Animation roda sem
   privilégios de propósito;
 - janelas "cloaked" pelo DWM.
 
@@ -57,7 +57,24 @@ muito pequenas e processos que você excluir. Isso é intencional.
 
 Quando a barra está oculta, a animação mira a borda da tela onde ela aparece.
 
-## 6. Outros
+## 6. Qualidade das bordas × fluidez
+
+O DWM só desenha miniaturas retangulares, então a curva é sempre aproximada por degraus, e ele
+compõe cada faixa separadamente: a taxa de quadros cai conforme o número de faixas sobe. Medido
+numa janela maximizada de 1920×1032, no trecho mais pesado da animação:
+
+| Modo | Quadros/s | Maior degrau na borda |
+|---|---|---|
+| 1.0.0 (160 faixas iguais) | 25 | 19 px |
+| 64 faixas adaptativas | 52 | 16 px |
+| 100 faixas adaptativas (≈ padrão) | 33 | 11 px |
+| 160 faixas adaptativas | 20 | 7 px |
+
+Números de uma única máquina (Radeon RX 7600). Janelas menores custam menos. Recortar a sobreposição com `SetWindowRgn` não
+resolve: o DWM ignora a região ao desenhar miniaturas. Bordas com antisserrilhado verdadeiro
+exigiriam capturar a janela e desenhar a malha em Direct3D.
+
+## 7. Outros
 
 - Feito para o Windows 11; testado no Windows 11 Pro build 26200 (x64, dois monitores, um em
   retrato). O manifesto declara Windows 10, mas o Windows 10 não foi testado. Mica só no
@@ -70,4 +87,4 @@ Quando a barra está oculta, a animação mira a borda da tela onde ela aparece.
   .NET 10 (LTS) é direta (trocar `TargetFramework` e `global.json`) e é recomendada; não foi feita
   aqui porque o SDK do .NET 10 não estava disponível no ambiente de desenvolvimento.
 - A interface usa renderização por software (CPU) para economizar ~65 MB de memória de vídeo;
-  a animação Genie em si é composta pelo DWM na GPU. `GENIE_HARDWARE_UI=1` reativa a GPU na UI.
+  a animação Genie em si é composta pelo DWM na GPU. `STEIN_HARDWARE_UI=1` reativa a GPU na UI.

@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Genie Windows"
-           Manufacturer="Genie Windows contributors"
+  <Package Name="Stein Animation"
+           Manufacturer="Stein Animation contributors"
            Version="$(var.ProductVersion)"
            UpgradeCode="7C1B6D0E-3F7A-4E52-9B8D-2D4A6C9E1F37"
            Scope="perUser"
@@ -9,41 +9,42 @@
            Language="1046">
     <SummaryInformation Description="Efeito Genie para minimizar e restaurar janelas no Windows 11" />
 
-    <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova do Genie Windows já está instalada." />
+    <!-- Same UpgradeCode as "Genie Windows" 1.0.0 (former name), so this package replaces it. -->
+    <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova do Stein Animation já está instalada." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Icon Id="GenieIcon" SourceFile="..\assets\GenieWindows.ico" />
-    <Property Id="ARPPRODUCTICON" Value="GenieIcon" />
+    <Icon Id="SteinIcon" SourceFile="..\assets\SteinAnimation.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SteinIcon" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsDir" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="GenieWindows" />
+        <Directory Id="INSTALLFOLDER" Name="SteinAnimation" />
       </Directory>
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
-      <Component Id="StartMenuShortcut" Guid="A3E7F1C2-5B64-4D8E-9A21-6C0F3B7D2E49">
-        <Shortcut Id="GenieShortcut"
-                  Name="Genie Windows"
+      <Component Id="StartMenuShortcut" Guid="5D0B9E64-2C1F-4A37-8F5E-B19C7A60D3E2">
+        <Shortcut Id="SteinShortcut"
+                  Name="Stein Animation"
                   Description="Efeito Genie para janelas"
-                  Target="[INSTALLFOLDER]GenieWindows.exe"
+                  Target="[INSTALLFOLDER]SteinAnimation.exe"
                   WorkingDirectory="INSTALLFOLDER"
-                  Icon="GenieIcon" />
+                  Icon="SteinIcon" />
         <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
         <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
-        <RegistryValue Root="HKCU" Key="Software\GenieWindows\Installer" Name="Shortcut"
+        <RegistryValue Root="HKCU" Key="Software\SteinAnimation\Installer" Name="Shortcut"
                        Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
 
     <!--
-      Before files are removed: ask a running Genie Windows to exit cleanly (it restores the
+      Before files are removed: ask a running Stein Animation to exit cleanly (it restores the
       Windows minimize animation and releases its files). On a real uninstall (not an upgrade)
-      also remove the "start with Windows" Run entry. Settings in %APPDATA%\GenieWindows are kept.
+      also remove the "start with Windows" Run entry. Settings in %APPDATA%\SteinAnimation are kept.
     -->
-    <CustomAction Id="ExitRunningForUpgrade" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]GenieWindows.exe&quot; --exit"
+    <CustomAction Id="ExitRunningForUpgrade" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]SteinAnimation.exe&quot; --exit"
                   Execute="immediate" Return="ignore" />
-    <CustomAction Id="CleanupForUninstall" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]GenieWindows.exe&quot; --uninstall"
+    <CustomAction Id="CleanupForUninstall" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]SteinAnimation.exe&quot; --uninstall"
                   Execute="immediate" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="CleanupForUninstall" Before="InstallValidate"
@@ -52,7 +53,7 @@
               Condition="REMOVE=&quot;ALL&quot; AND UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 
-    <Feature Id="Main" Title="Genie Windows" Level="1">
+    <Feature Id="Main" Title="Stein Animation" Level="1">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>

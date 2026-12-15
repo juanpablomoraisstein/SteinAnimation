@@ -6,12 +6,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <Company>GenieWindows contributors</Company>
-    <Product>Genie Windows</Product>
-    <Copyright>Copyright (c) 2026 GenieWindows contributors</Copyright>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <Company>SteinAnimation contributors</Company>
+    <Product>Stein Animation</Product>
+    <Copyright>Copyright (c) 2026 SteinAnimation contributors</Copyright>
     <Deterministic>true</Deterministic>
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <NoWarn>$(NoWarn);CA1515;CA1031;CA1848;CA1305;CA1310;CA1307;CA1309;CA1062;CA1716;CA1724;CA1063;CA1816;CA5392;CA1814;CA1819;CA1711;CA1003;CA1028;CA2201;CA1001;CA1822;CA1812;CA1852;CA1806;CA2263;CA1872;CA1861;CA1860;CA1051;CA1826;CA1002;CA2227;CA1034;CA1024;CA1708;CA1032;CA1064;CA2000;CA1401;CA1838</NoWarn>

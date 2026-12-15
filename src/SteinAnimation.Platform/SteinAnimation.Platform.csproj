@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <RootNamespace>SteinAnimation.Platform</RootNamespace>
+    <Description>Win32 / DWM interop for Stein Animation: window events, thumbnails, overlay, monitors, startup.</Description>
+    <NoWarn>$(NoWarn);SYSLIB1054;CA5392;CA1060</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SteinAnimation.Core\SteinAnimation.Core.csproj" />
+    <InternalsVisibleTo Include="SteinAnimation.Platform.Tests" />
+    <InternalsVisibleTo Include="SteinAnimation.Engine" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,44 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Per-user MSI for Stein Animation (no administrator rights, installs to
+    %LOCALAPPDATA%\Programs\SteinAnimation).
+
+    Build after publishing the app, e.g.:
+      dotnet publish src/SteinAnimation.App -c Release -r win-x64 -o publish/win-x64
+      dotnet build installer/SteinAnimation.Installer.wixproj -c Release -p:Platform=x64 -p:PublishDir=..\publish\win-x64\
+  -->
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.1.0</ProductVersion>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <OutputName>SteinAnimation-$(ProductVersion)-$(Platform)</OutputName>
+    <PublishDir Condition="'$(PublishDir)' == ''">..\publish\win-$(Platform)\</PublishDir>
+    <DefineConstants>ProductVersion=$(ProductVersion);PublishDir=$(PublishDir)</DefineConstants>
+    <!--
+      ICE38/ICE64/ICE91 flag files installed into the user profile without an HKCU key path.
+      That is the intended design of a per-user install; every component that needs one
+      (shortcut, folder removal) has an HKCU key path.
+    -->
+    <Cultures>pt-BR</Cultures>
+    <SuppressIces>ICE38;ICE64;ICE91</SuppressIces>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+    <SuppressSpecificWarnings>1076</SuppressSpecificWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Heat" Version="5.0.2" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <HarvestDirectory Include="$(PublishDir)">
+      <ComponentGroupName>AppFiles</ComponentGroupName>
+      <DirectoryRefId>INSTALLFOLDER</DirectoryRefId>
+      <PreprocessorVariable>var.PublishDir</PreprocessorVariable>
+      <SuppressRootDirectory>true</SuppressRootDirectory>
+      <SuppressRegistry>true</SuppressRegistry>
+      <SuppressCom>true</SuppressCom>
+    </HarvestDirectory>
+    <BindPath Include="$(PublishDir)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>SteinAnimation.Core</RootNamespace>
+    <Description>Platform-independent geometry, animation, layout, policy and settings logic for Stein Animation.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SteinAnimation.Core.Tests" />
+  </ItemGroup>
+</Project>

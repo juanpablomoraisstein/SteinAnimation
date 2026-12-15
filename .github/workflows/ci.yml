@@ -23,11 +23,11 @@ jobs:
         with:
           global-json-file: global.json
       - name: Build
-        run: dotnet build GenieWindows.sln -c Release
+        run: dotnet build SteinAnimation.sln -c Release
       - name: Test (unit + non-desktop)
         # Desktop tests minimize real windows and capture the screen; they need an interactive
         # session and are run locally (see docs/TESTING.md).
-        run: dotnet test GenieWindows.sln -c Release --no-build --filter "Category!=Desktop" --logger trx --results-directory TestResults
+        run: dotnet test SteinAnimation.sln -c Release --no-build --filter "Category!=Desktop" --logger trx --results-directory TestResults
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,7 +49,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $v = '1.0.0'
+          $v = '1.1.0'
           if ('${{ github.ref_type }}' -eq 'tag') { $v = '${{ github.ref_name }}'.TrimStart('v') }
           "value=$v" >> $env:GITHUB_OUTPUT
       - name: Publish, zip and MSI
@@ -57,7 +57,7 @@ jobs:
         run: ./build-release.ps1 -Runtime ${{ matrix.runtime }} -Version ${{ steps.version.outputs.value }} -OutputRoot "${{ runner.temp }}\rel"
       - uses: actions/upload-artifact@v4
         with:
-          name: GenieWindows-${{ matrix.runtime }}
+          name: SteinAnimation-${{ matrix.runtime }}
           path: ${{ runner.temp }}\rel\dist\*
           if-no-files-found: error
 
@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: GenieWindows-*
+          pattern: SteinAnimation-*
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v2

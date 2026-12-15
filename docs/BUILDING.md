@@ -9,14 +9,14 @@
 ## Comandos
 
 ```powershell
-dotnet build GenieWindows.sln -c Release
-dotnet test  GenieWindows.sln -c Release
-.\build-release.ps1 -Runtime win-x64      # publish + zip + MSI em %TEMP%\gw-release\dist
+dotnet build SteinAnimation.sln -c Release
+dotnet test  SteinAnimation.sln -c Release
+.\build-release.ps1 -Runtime win-x64      # publish + zip + MSI em %TEMP%\stein-release\dist
 .\build-release.ps1 -Runtime win-arm64
 ```
 
 `build-release.ps1` publica de forma *self-contained* com ReadyToRun e chama
-`installer\GenieWindows.Installer.wixproj` (WiX v5, `HarvestDirectory` da pasta publicada).
+`installer\SteinAnimation.Installer.wixproj` (WiX v5, `HarvestDirectory` da pasta publicada).
 
 ## Caminhos longos
 
@@ -25,20 +25,20 @@ diretório curto para os artefatos — as APIs do Windows Installer não aceitam
 `MAX_PATH`:
 
 ```powershell
-.\build.local.ps1 -Target build              # usa %TEMP%\gw-art
+.\build.local.ps1 -Target build              # usa %TEMP%\stein-art
 .\build-release.ps1 -OutputRoot C:\gw        # saída do release
 ```
 
 ## Estrutura
 
 ```
-src/GenieWindows.Core        lógica pura (net9.0)
-src/GenieWindows.Platform    Win32/DWM
-src/GenieWindows.Engine      motor de animação
-src/GenieWindows.App         aplicativo WPF (GenieWindows.exe)
-tests/GenieWindows.Core.Tests       testes unitários
-tests/GenieWindows.Platform.Tests   integração, desempenho e estabilidade (precisa de área de trabalho)
-tests/GenieWindows.TestTarget       janela auxiliar usada nos testes de integração
+src/SteinAnimation.Core        lógica pura (net9.0)
+src/SteinAnimation.Platform    Win32/DWM
+src/SteinAnimation.Engine      motor de animação
+src/SteinAnimation.App         aplicativo WPF (SteinAnimation.exe)
+tests/SteinAnimation.Core.Tests       testes unitários
+tests/SteinAnimation.Platform.Tests   integração, desempenho e estabilidade (precisa de área de trabalho)
+tests/SteinAnimation.TestTarget       janela auxiliar usada nos testes de integração
 installer/                   MSI (WiX v5)
 assets/                      ícone (make-icon.ps1 gera o .ico)
 ```

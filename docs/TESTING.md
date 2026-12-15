@@ -1,18 +1,18 @@
 # Testes
 
 ```powershell
-dotnet test GenieWindows.sln -c Release                                 # tudo (precisa de área de trabalho)
-dotnet test GenieWindows.sln -c Release --filter "Category!=Desktop"    # o que roda em CI sem sessão interativa
+dotnet test SteinAnimation.sln -c Release                                 # tudo (precisa de área de trabalho)
+dotnet test SteinAnimation.sln -c Release --filter "Category!=Desktop"    # o que roda em CI sem sessão interativa
 ```
 
 ## Suítes
 
 | Projeto | Testes | Conteúdo |
 |---|---|---|
-| `GenieWindows.Core.Tests` | 128 | malha Genie (formas, limites, 4 bordas, monotonicidade, opacidade), transformações de borda, easing, linha do tempo e reversão, resolução de destino (multi-monitor, DPI 100% e 200%, barra oculta, cursor), validação/normalização e persistência das configurações (arquivos corrompidos, grandes, gravação atômica), política de janelas |
-| `GenieWindows.Platform.Tests` | 19 | integração real com Win32/DWM e o motor |
+| `SteinAnimation.Core.Tests` | 135 | malha Genie (formas, limites, 4 bordas, monotonicidade, opacidade), transformações de borda, easing, linha do tempo e reversão, resolução de destino (multi-monitor, DPI 100% e 200%, barra oculta, cursor), validação/normalização e persistência das configurações (arquivos corrompidos, grandes, gravação atômica), política de janelas |
+| `SteinAnimation.Platform.Tests` | 21 | integração real com Win32/DWM e o motor |
 
-Os testes de integração abrem uma janela auxiliar (`GenieWindows.TestTarget`, verde com uma faixa
+Os testes de integração abrem uma janela auxiliar (`SteinAnimation.TestTarget`, verde com uma faixa
 magenta), minimizam e restauram de verdade e **capturam a tela** durante a animação para conferir
 que a faixa magenta aparece onde a malha deveria estar. Também cobrem:
 
@@ -23,14 +23,14 @@ que a faixa magenta aparece onde a malha deveria estar. Também cobrem:
 - iniciar/parar duas vezes; registro de inicialização (em uma chave de teste, nunca na chave Run real);
 - **desempenho**: cálculo da malha e atualização de miniaturas dentro do orçamento de um quadro.
 
-`GENIE_DUMP_DIR=<pasta>` salva as capturas dos testes visuais.
+`STEIN_DUMP_DIR=<pasta>` salva as capturas dos testes visuais.
 
 ## Última execução (local)
 
 Windows 11 Pro build 26200, x64, dois monitores (1920×1080 + 1080×1920 em retrato), 100%:
 
-- Core: **128/128** aprovados
-- Platform/integração: **19/19** aprovados (~25 s)
+- Core: **135/135** aprovados
+- Platform/integração: **21/21** aprovados (~25 s)
 
 ## Verificações manuais realizadas
 

@@ -1,10 +1,10 @@
 # Arquitetura
 
 ```
-GenieWindows.App (WPF, bandeja, UI)          ─┐
-    └─ GenieWindows.Engine (thread STA, loop)  │  net9.0-windows
-         └─ GenieWindows.Platform (Win32/DWM)  ─┘
-              └─ GenieWindows.Core (lógica pura, net9.0, 100% testável)
+SteinAnimation.App (WPF, bandeja, UI)          ─┐
+    └─ SteinAnimation.Engine (thread STA, loop)  │  net9.0-windows
+         └─ SteinAnimation.Platform (Win32/DWM)  ─┘
+              └─ SteinAnimation.Core (lógica pura, net9.0, 100% testável)
 ```
 
 | Projeto | Responsabilidade |
@@ -45,7 +45,12 @@ No espaço da barra (a barra sempre "embaixo", `DockSpace` converte as 4 bordas)
 - fase de sucção: a janela desliza para dentro da linha da barra mantendo seu comprimento;
 - esmaecimento opcional após 80% do progresso.
 
-Número de faixas: altura / pixels por faixa (Alta 3, Equilibrada 5, Desempenho 8), entre 16 e 160.
+As faixas **não** têm a mesma altura: `GenieMesh` mede a inclinação das paredes do funil a cada
+quadro e concentra as faixas onde a borda mais se desloca, o que reduz os degraus sem aumentar a
+quantidade. As divisões caem em pixels inteiros, então as linhas do conteúdo são copiadas, não
+reamostradas. A quantidade vem de `GenieSettings.EffectQuality` (48 a 240 faixas em janelas grandes,
+96 no padrão de 50%). Com `SmoothEdges`, uma segunda camada a 50% de opacidade preenche o vão entre
+faixas vizinhas.
 
 ## Segurança e robustez
 

@@ -484,4 +484,4 @@ $RECYCLE.BIN/
 *.swp
 
 # "*.app" above targets macOS bundles; this is our WPF project folder.
-!src/GenieWindows.App/
+!src/SteinAnimation.App/

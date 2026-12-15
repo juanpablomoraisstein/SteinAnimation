@@ -1,4 +1,4 @@
-# Generates assets/GenieWindows.ico (multi-resolution, PNG-compressed frames) and assets/icon-256.png.
+# Generates assets/SteinAnimation.ico (multi-resolution, PNG-compressed frames) and assets/icon-256.png.
 # Run from the repository root: powershell -ExecutionPolicy Bypass -File assets/make-icon.ps1
 Add-Type -AssemblyName System.Drawing
 
@@ -68,5 +68,5 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($p in $pngs) { $w.Write($p) }
 $w.Flush()
-[System.IO.File]::WriteAllBytes((Join-Path $PSScriptRoot "GenieWindows.ico"), $out.ToArray())
+[System.IO.File]::WriteAllBytes((Join-Path $PSScriptRoot "SteinAnimation.ico"), $out.ToArray())
 Write-Output "Icon written."
