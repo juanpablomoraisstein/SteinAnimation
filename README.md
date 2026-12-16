@@ -1,4 +1,8 @@
-# Stein Animation
+<p align="center">
+  <img src="assets/icon-256.png" width="128" alt="Logo do Stein Animation">
+</p>
+
+<h1 align="center">Stein Animation</h1>
 
 ## ⬇️ Baixar
 
