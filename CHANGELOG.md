@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.3.2
+
+- Corrigido: ao **clicar** em um ícone ampliado da barra, ele aparecia quebrado, com o ícone pequeno
+  misturado ao grande.
+
 ## 1.3.1
 
 - Dock Magnification: os ícones ampliados agora usam o **ícone original de cada aplicativo em alta

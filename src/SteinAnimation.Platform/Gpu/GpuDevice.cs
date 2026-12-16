@@ -157,6 +157,8 @@ public sealed class GpuDevice : IDisposable
         Context.PSSetConstantBuffer(0, Constants);
         Context.PSSetShaderResource(0, texture);
         Context.PSSetSampler(0, Anisotropic);
+        Context.VSSetShaderResource(0, texture);
+        Context.VSSetSampler(0, Anisotropic);
     }
 
     [DllImport("d3d11.dll")]

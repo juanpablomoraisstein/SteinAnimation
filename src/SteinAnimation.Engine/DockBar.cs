@@ -22,6 +22,12 @@ internal sealed class DockBar : IDisposable
     private const double RefreshMs = 600;
     private const double RaiseMs = 200;
     private const double LongPressMs = 180;
+
+    /// <summary>
+    /// Windows shrinks and bounces an icon when it is clicked. The picture of the bar is held for that
+    /// long after the click, so that the enlarged icon does not change shape.
+    /// </summary>
+    private const double HoldAfterClickMs = 700;
     private const double VisibleScale = 1.004;
     private const double MaxShadow = 0.55;
 
@@ -49,6 +55,8 @@ internal sealed class DockBar : IDisposable
     private double _nextRefresh;
     private double _nextRaise;
     private double _pressedSince = double.NaN;
+    private double _clickedUntil;
+    private bool _layoutChanged;
 
     public DockBar(IntPtr taskbar, IEngineLog log, GpuStagePool? gpuPool)
     {
@@ -106,7 +114,8 @@ internal sealed class DockBar : IDisposable
 
         if (TryRenderGpu(bar, nowMs))
         {
-            return moving ? DockBarState.Moving : DockBarState.Settled;
+            // A click raises the taskbar over the icons: keep up with it frame by frame.
+            return moving || IsClicked(nowMs) ? DockBarState.Moving : DockBarState.Settled;
         }
 
         if (!EnsureOverlay(bar, nowMs))
@@ -116,7 +125,7 @@ internal sealed class DockBar : IDisposable
 
         Draw(bar);
         // Keep rendering until the GPU takes over.
-        return moving || _stage is not null ? DockBarState.Moving : DockBarState.Settled;
+        return moving || _stage is not null || IsClicked(nowMs) ? DockBarState.Moving : DockBarState.Settled;
     }
 
     public void Dispose()
@@ -169,7 +178,7 @@ internal sealed class DockBar : IDisposable
 
         try
         {
-            if (!_stage.Capture.Update())
+            if (!_stage.Capture.Update(hold: !_layoutChanged && IsClicked(nowMs)))
             {
                 return false;
             }
@@ -192,7 +201,7 @@ internal sealed class DockBar : IDisposable
 
             _stage.Overlay.Place(OverlayBounds(bar));
             _stage.Overlay.DrawIcons(_stage.Capture, _background, bar, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_sprites));
-            if (!_stage.Overlay.IsShown || nowMs >= _nextRaise)
+            if (!_stage.Overlay.IsShown || nowMs >= _nextRaise || IsClicked(nowMs))
             {
                 _nextRaise = nowMs + RaiseMs;
                 _stage.Overlay.Show();
@@ -270,6 +279,8 @@ internal sealed class DockBar : IDisposable
 
     private static RectI OverlayBounds(RectI bar) => new(bar.Left, bar.Top - bar.Height, bar.Right, bar.Bottom);
 
+    private bool IsClicked(double nowMs) => nowMs < _clickedUntil;
+
     private bool IsLongPress(double nowMs)
     {
         if (!TaskbarIcons.IsMouseButtonDown())
@@ -281,8 +292,10 @@ internal sealed class DockBar : IDisposable
         if (double.IsNaN(_pressedSince))
         {
             _pressedSince = nowMs;
+            _layoutChanged = false;
         }
 
+        _clickedUntil = nowMs + HoldAfterClickMs;
         return nowMs - _pressedSince > LongPressMs;
     }
 
@@ -309,6 +322,7 @@ internal sealed class DockBar : IDisposable
                 }
 
                 _buttons = buttons;
+                _layoutChanged = true; // A held picture would have the icons in other places.
             }
         }
 
@@ -337,7 +351,7 @@ internal sealed class DockBar : IDisposable
 
         // Re-showing also puts the overlay above the taskbar again after a click raised it.
         var bounds = OverlayBounds(bar);
-        if (bounds != _overlay.Bounds || !_overlay.IsShown || nowMs >= _nextRaise)
+        if (bounds != _overlay.Bounds || !_overlay.IsShown || nowMs >= _nextRaise || IsClicked(nowMs))
         {
             _bar = bar;
             _nextRaise = nowMs + RaiseMs;

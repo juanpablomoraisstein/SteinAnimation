@@ -71,12 +71,13 @@ internal static class Shaders
         };
         Texture2D Bar : register(t0);
 
-        struct V { float4 pos : SV_Position; float2 t : TEXCOORD; };
+        struct V { float4 pos : SV_Position; float2 t : TEXCOORD; nointerpolation float still : STILL; };
 
-        V VS(uint id : SV_VertexID)
+        V Place(uint id)
         {
             float2 k = float2(id & 1, id >> 1);
             V o;
+            o.still = 1;
             o.pos = float4(lerp(Quad.xy, Quad.zw, k), 0, 1);
             o.t = lerp(Source.xy, Source.zw, k);
             return o;
@@ -100,6 +101,28 @@ internal static class Shaders
     public const string Icon = IconCommon + """
         Texture2D Art : register(t1);
         SamplerState Smp : register(s0);
+
+        // Counters never reach the left half of an icon. If part of that is missing, Windows is animating the
+        // whole icon (it shrinks for a moment when activated) and the difference is not a counter.
+        V VS(uint id : SV_VertexID)
+        {
+            V o = Place(id);
+            if (ArtBox.w > 0)
+            {
+                float size, high, levels, missing = 0, solid = 0.01;
+                Art.GetDimensions(0, size, high, levels);
+                for (int y = 0; y < 12; y++)
+                    for (int x = 0; x < 6; x++)
+                    {
+                        float2 at = (float2(x, y) + 0.5) / 12;
+                        float a = Art.SampleLevel(Smp, at, log2(size / ArtBox.z)).a;
+                        missing += max(0, a - Raw((int2)floor(ArtBox.xy + at * ArtBox.zz)).a);
+                        solid += a;
+                    }
+                o.still = 1 - smoothstep(0.1, 0.18, missing / solid);
+            }
+            return o;
+        }
 
         float4 Weights(float f)
         {
@@ -160,7 +183,7 @@ internal static class Shaders
                 float4 art = Art.SampleGrad(Smp, uv, dx / ArtBox.zz * 0.7, dy / ArtBox.zz * 0.7) * (inside.x * inside.y);
                 float size, high, levels;
                 Art.GetDimensions(0, size, high, levels);
-                art = lerp(art, c, Badge(i.t, uv, log2(size / ArtBox.z)));
+                art = lerp(art, c, Badge(i.t, uv, log2(size / ArtBox.z)) * i.still);
                 c = lerp(c, art, ArtBox.w);
             }
 
@@ -182,6 +205,8 @@ internal static class Shaders
     public const string Patch = IconCommon + """
         Texture2D Screen : register(t1);
 
+        V VS(uint id : SV_VertexID) { return Place(id); }
+
         float3 Margin(int x, int y)
         {
             return (Screen.Load(int3(x, y, 0)).rgb + Screen.Load(int3(x + 1, y, 0)).rgb) * 0.5;
@@ -193,12 +218,12 @@ internal static class Shaders
             float mask = 0;
             [unroll] for (int y = -1; y <= 1; y++)
                 [unroll] for (int x = -1; x <= 1; x++)
-                    mask = max(mask, Texel(p + int2(x, y)).a);
+                    mask = max(mask, saturate((Raw(p + int2(x, y)).a - 0.2) * 5)); // translucent parts too, not the plate
             // A picture that may be translucent (the search lens) is covered completely.
-            if (all(i.t > ArtBox.xy) && all(i.t < ArtBox.xy + ArtBox.zz)) mask = max(mask, ArtBox.w * 0.5);
+            if (all(i.t > ArtBox.xy) && all(i.t < ArtBox.xy + ArtBox.zz)) mask = max(mask, ArtBox.w);
             float k = saturate((i.t.x - Style.z) / (Style.w - Style.z));
             float3 back = lerp(Margin((int)Style.z + 1, p.y), Margin((int)Style.w - 3, p.y), k);
-            return float4(back, 1) * saturate(mask * 2);
+            return float4(back, 1) * mask;
         }
         """;
 }

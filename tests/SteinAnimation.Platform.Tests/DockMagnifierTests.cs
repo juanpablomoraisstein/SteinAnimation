@@ -68,6 +68,26 @@ public sealed class DockMagnifierTests : IDisposable
         return changed;
     }
 
+    /// <summary>Ignores the surroundings of a light icon, where Windows highlights the button.</summary>
+    private static int CountChangedInside(Bitmap still, Bitmap now)
+    {
+        bool IsIcon(int x, int y) => still.GetPixel(x, y) is var p && p.R + p.G + p.B > 150;
+        var changed = 0;
+        for (var y = 1; y < still.Height - 1; y++)
+        {
+            for (var x = 1; x < still.Width - 1; x++)
+            {
+                if (IsIcon(x, y) && IsIcon(x - 1, y) && IsIcon(x + 1, y) && IsIcon(x, y - 1) && IsIcon(x, y + 1))
+                {
+                    var (p, q) = (still.GetPixel(x, y), now.GetPixel(x, y));
+                    changed += Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B) > 60 ? 1 : 0;
+                }
+            }
+        }
+
+        return changed;
+    }
+
     private static void WaitUntil(Func<bool> condition, string what)
     {
         var sw = Stopwatch.StartNew();
@@ -150,6 +170,93 @@ public sealed class DockMagnifierTests : IDisposable
         var frames = dock.FramesRendered;
         Thread.Sleep(300);
         Assert.Equal(frames, dock.FramesRendered); // nothing is drawn while idle
+    }
+
+    /// <summary>
+    /// Windows shrinks an icon for a moment when it is clicked. The enlarged copy must stay whole:
+    /// that small icon used to be mistaken for a notification counter and drawn inside the big one.
+    /// </summary>
+    [Fact]
+    public void ClickedIcon_StaysWhole()
+    {
+        var (bar, bounds, _) = Taskbars()[0];
+        using var target = new TestTargetProcess(260, 180, 500, 360);
+        RectI button = default;
+        WaitUntil(
+            () =>
+            {
+                var now = TaskbarIcons.Locate(bar);
+                button = now.FirstOrDefault(b => b.AppId?.Contains("TestTarget", StringComparison.OrdinalIgnoreCase) == true).Bounds;
+                return !button.IsEmpty;
+            },
+            "button of the test window");
+        Thread.Sleep(1500); // The button's entrance animation.
+        button = TaskbarIcons.Locate(bar).First(b => b.AppId?.Contains("TestTarget", StringComparison.OrdinalIgnoreCase) == true).Bounds;
+
+        var original = TaskbarIcons.CursorPosition()!.Value;
+        using var dock = new DockMagnifier(null, TaskbarIcons.CursorPosition);
+        var settings = Settings();
+        dock.Start(settings);
+        try
+        {
+            Win32.SetCursorPos(bounds.Left + (button.Left + button.Right) / 2, bounds.Top + bounds.Height / 2);
+            WaitUntil(() => dock.LastScales.Count > 0 && dock.LastScales.Max() >= settings.Dock.Shape.MaxScale - 0.01, "icon grows");
+            Thread.Sleep(600);
+
+            // Without the running indicator at the bottom, which does change.
+            var area = new Rectangle(bounds.Left + button.Left, bounds.Top, button.Width, bounds.Height - 10);
+            using var still = Screen.Capture(area);
+            var dir = Environment.GetEnvironmentVariable("STEIN_DUMP_DIR");
+            if (dir is { Length: > 0 })
+            {
+                still.Save(Path.Combine(dir, "click-still.png"));
+            }
+
+            long longest = 0;
+            for (var click = 0; click < 2; click++)
+            {
+                Win32.mouse_event(0x2, 0, 0, 0, IntPtr.Zero);
+                var sw = Stopwatch.StartNew();
+                var released = false;
+                long? brokenSince = null;
+                for (var i = 0; sw.ElapsedMilliseconds < 1100; i++)
+                {
+                    if (!released && sw.ElapsedMilliseconds > 90)
+                    {
+                        released = true;
+                        Win32.mouse_event(0x4, 0, 0, 0, IntPtr.Zero);
+                    }
+
+                    using var frame = Screen.Capture(area);
+                    var changed = CountChangedInside(still, frame);
+                    if (changed >= 20)
+                    {
+                        brokenSince ??= sw.ElapsedMilliseconds;
+                        longest = Math.Max(longest, sw.ElapsedMilliseconds - brokenSince.Value + 1);
+                        _output.WriteLine($"CLICK {click} at {sw.ElapsedMilliseconds} ms: {changed} px, scale {dock.LastScales.DefaultIfEmpty().Max():0.00}");
+                        if (dir is { Length: > 0 })
+                        {
+                            frame.Save(Path.Combine(dir, "click-worst.png"));
+                        }
+                    }
+                    else
+                    {
+                        brokenSince = null;
+                    }
+
+                    Thread.Sleep(5);
+                }
+            }
+
+
+            // Windows raises the taskbar over the icons on a click; they are back on the next frame.
+            _output.WriteLine($"CLICK longest change {longest} ms");
+            Assert.True(longest <= 20, $"the enlarged icon was broken for {longest} ms while clicked");
+        }
+        finally
+        {
+            Win32.SetCursorPos(original.X, original.Y);
+        }
     }
 
     [Fact]

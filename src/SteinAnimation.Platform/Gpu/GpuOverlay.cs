@@ -138,6 +138,7 @@ public sealed class GpuOverlay : IDisposable
         foreach (var icon in icons)
         {
             _gpu.Context.PSSetShaderResource(1, icon.Art?.View!);
+            _gpu.Context.VSSetShaderResource(1, icon.Art?.View!);
             DrawIcon(icon, icon.Destination, icon.Art is null ? 0 : icon.ArtOpacity);
         }
 

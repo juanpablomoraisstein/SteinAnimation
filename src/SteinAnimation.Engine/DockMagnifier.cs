@@ -19,7 +19,7 @@ namespace SteinAnimation.Engine;
 public sealed class DockMagnifier : IDisposable
 {
     private const int IdlePollMs = 50;
-    private const int SettledPollMs = 15;
+    private const int SettledPollMs = 8;
 
     private readonly IEngineLog _log;
     private readonly Func<PointI?> _cursor;

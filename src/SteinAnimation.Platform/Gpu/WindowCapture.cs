@@ -30,6 +30,7 @@ public sealed class WindowCapture : IDisposable
     private ThumbnailStrips? _thumbnail;
     private Task<Session>? _starting;
     private Session? _session;
+    private Direct3D11CaptureFrame? _waiting;
     private ID3D11Texture2D? _texture;
 
     public WindowCapture(GpuDevice gpu)
@@ -96,7 +97,9 @@ public sealed class WindowCapture : IDisposable
     }
 
     /// <summary>Takes the newest frame, if any. Returns true once there is something to draw.</summary>
-    public bool Update()
+    /// <param name="hold">Keep drawing the current frame. The newest one is set aside for later, because
+    /// Windows does not send another until the window changes again.</param>
+    public bool Update(bool hold = false)
     {
         if (_session is null)
         {
@@ -109,14 +112,19 @@ public sealed class WindowCapture : IDisposable
             _session = ready.GetAwaiter().GetResult();
         }
 
-        Direct3D11CaptureFrame? newest = null;
+        var newest = _waiting;
+        _waiting = null;
         while (_session.Pool.TryGetNextFrame() is { } frame)
         {
             newest?.Dispose();
             newest = frame;
         }
 
-        if (newest is not null)
+        if (hold && View is not null)
+        {
+            _waiting = newest;
+        }
+        else if (newest is not null)
         {
             using (newest)
             {
@@ -148,6 +156,8 @@ public sealed class WindowCapture : IDisposable
             }
         }
 
+        _waiting?.Dispose();
+        _waiting = null;
         _session?.Dispose();
         _session = null;
         _thumbnail?.Dispose();
@@ -255,7 +265,7 @@ public sealed class WindowCapture : IDisposable
 
         public Session(GpuDevice gpu, GraphicsCaptureItem item, SizeInt32 size)
         {
-            Pool = Direct3D11CaptureFramePool.CreateFreeThreaded(gpu.WinRt, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, size);
+            Pool = Direct3D11CaptureFramePool.CreateFreeThreaded(gpu.WinRt, DirectXPixelFormat.B8G8R8A8UIntNormalized, 3, size);
             _session = Pool.CreateCaptureSession(item);
             if (ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsCursorCaptureEnabled"))
             {

@@ -10,7 +10,7 @@ dotnet test SteinAnimation.sln -c Release --filter "Category!=Desktop"    # o qu
 | Projeto | Testes | Conteúdo |
 |---|---|---|
 | `SteinAnimation.Core.Tests` | 173 | malha Genie (formas, limites, 4 bordas, monotonicidade, opacidade), transformações de borda, easing, linha do tempo e reversão, resolução de destino (multi-monitor, DPI 100% e 200%, barra oculta, cursor), validação/normalização e persistência das configurações (arquivos corrompidos, grandes, gravação atômica), política de janelas; Dock: distância do cursor, onda, transições, raio, DPI 100–200%, coordenadas negativas, troca de botões |
-| `SteinAnimation.Platform.Tests` | 30 | integração real com Win32/DWM e o motor |
+| `SteinAnimation.Platform.Tests` | 31 | integração real com Win32/DWM e o motor |
 
 Os testes de integração abrem uma janela auxiliar (`SteinAnimation.TestTarget`, verde com uma faixa
 magenta), minimizam e restauram de verdade e **capturam a tela** durante a animação para conferir
@@ -38,7 +38,7 @@ janela e os testes do Genie falhariam.
 Windows 11 Pro build 26200, x64, dois monitores (1920×1080 + 1080×1920 em retrato), 100%:
 
 - Core: **173/173** aprovados
-- Platform/integração: **30/30** aprovados (~57 s)
+- Platform/integração: **31/31** aprovados (~57 s)
 - Dock: 118 quadros/s com 5,1% de um núcleo em movimento; 1,2% de um núcleo parado (processo de teste)
 
 ## Verificações manuais realizadas
