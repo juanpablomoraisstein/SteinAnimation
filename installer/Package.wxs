@@ -24,12 +24,13 @@
 
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut" Guid="5D0B9E64-2C1F-4A37-8F5E-B19C7A60D3E2">
+        <!-- No Icon attribute: the one in the program is used. An MSI icon lives in a folder that the
+             next update deletes, and taskbar pins are copies of this shortcut. -->
         <Shortcut Id="SteinShortcut"
                   Name="Stein Animation"
                   Description="Efeito Genie e Dock Magnification"
                   Target="[INSTALLFOLDER]SteinAnimation.exe"
-                  WorkingDirectory="INSTALLFOLDER"
-                  Icon="SteinIcon" />
+                  WorkingDirectory="INSTALLFOLDER" />
         <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
         <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\SteinAnimation\Installer" Name="Shortcut"

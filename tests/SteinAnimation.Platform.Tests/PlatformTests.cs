@@ -35,6 +35,43 @@ public class MonitorServiceTests
     }
 }
 
+public sealed class PinnedShortcutTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("stein-pins").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public void OnlyOwnShortcutsWithAMissingIcon_AreRepaired()
+    {
+        var program = Environment.ProcessPath!;
+        var other = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+        var missing = Path.Combine(_folder, "deleted", "SteinIcon");
+        Create("broken", program, missing + ",0");
+        Create("working", program, other + ",0");
+        Create("other", other, missing + ",0");
+
+        Assert.Equal(1, PinnedShortcut.RepairIcons(_folder, program));
+        Assert.Equal(program + ",0", IconOf("broken"), ignoreCase: true);
+        Assert.Equal(other + ",0", IconOf("working"), ignoreCase: true);
+        Assert.Equal(missing + ",0", IconOf("other"), ignoreCase: true);
+        Assert.Equal(0, PinnedShortcut.RepairIcons(_folder, program));
+        Assert.Equal(0, PinnedShortcut.RepairIcons(Path.Combine(_folder, "none"), program));
+    }
+
+    private static dynamic Shell() => Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+
+    private void Create(string name, string target, string icon)
+    {
+        var link = Shell().CreateShortcut(Path.Combine(_folder, name + ".lnk"));
+        link.TargetPath = target;
+        link.IconLocation = icon;
+        link.Save();
+    }
+
+    private string IconOf(string name) => Shell().CreateShortcut(Path.Combine(_folder, name + ".lnk")).IconLocation;
+}
+
 public sealed class StartupRegistrationTests : IDisposable
 {
     private const string TestKey = @"Software\SteinAnimationTests\Run";

@@ -5,6 +5,7 @@ using SteinAnimation.App.ViewModels;
 using SteinAnimation.App.Views;
 using SteinAnimation.Engine;
 using SteinAnimation.Platform.OsServices;
+using SteinAnimation.Platform.Windows;
 
 namespace SteinAnimation.App;
 
@@ -70,6 +71,10 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => OnFatal(args.ExceptionObject as Exception);
         log.Write(LogLevel.Info, $"Stein Animation {typeof(App).Assembly.GetName().Version} starting.");
+        if (Environment.ProcessPath is { } program && PinnedShortcut.RepairIcons(PinnedShortcut.TaskbarFolder, program) is > 0 and var repaired)
+        {
+            log.Write(LogLevel.Info, $"Repaired the icon of {repaired} taskbar shortcut(s).");
+        }
 
         _controller = new AppController(log);
         _themes = new ThemeManager();

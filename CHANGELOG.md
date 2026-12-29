@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.3.3
+
+- Corrigido: o aplicativo fixado na barra de tarefas perdia a logo (folha em branco) depois de uma
+  atualização. Atalhos que já estavam assim são consertados ao abrir o aplicativo.
+
 ## 1.3.2
 
 - Corrigido: ao **clicar** em um ícone ampliado da barra, ele aparecia quebrado, com o ícone pequeno
